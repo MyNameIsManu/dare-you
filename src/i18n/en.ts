@@ -35,6 +35,10 @@ export const en: Translations = {
     title: "Settings",
     close: "Close",
     language: "Language",
+    addPhoto: "Add photo",
+    changePhoto: "Change photo",
+    removePhoto: "Remove",
+    photoFailed: "Couldn't save the photo",
   },
   auth: {
     welcomeBack: "Welcome back",

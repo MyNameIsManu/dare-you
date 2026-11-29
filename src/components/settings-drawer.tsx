@@ -9,6 +9,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   StyleSheet,
@@ -23,6 +24,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/../utils/auth-context";
+import { pickAvatarPhoto, removeAvatar, uploadAvatar } from "@/../utils/avatar";
 import { getProfile, type PublicProfile } from "@/../utils/friends";
 import { Avatar } from "@/components/avatar";
 import { glassSurface } from "@/components/glass-card";
@@ -36,7 +38,15 @@ import { LANGUAGES, LANGUAGE_NAMES, useI18n } from "@/i18n";
 const ANIMATION_MS = 250;
 const MAX_WIDTH = 340;
 
-type SettingsState = { open: () => void; close: () => void };
+type SettingsState = {
+  open: () => void;
+  close: () => void;
+  /** My own profile (null until loaded); shared by the header avatar and the sidebar */
+  myProfile: PublicProfile | null;
+  /** Update my profile locally after a change, e.g. a new avatar */
+  setMyProfile: (profile: PublicProfile) => void;
+  refreshMyProfile: () => void;
+};
 const SettingsContext = createContext<SettingsState | null>(null);
 
 export function useSettings() {
@@ -52,15 +62,36 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
+  const { session } = useAuth();
+  const myId = session?.user.id;
+  const [loadedProfile, setMyProfile] = useState<PublicProfile | null>(null);
+  // After sign-out or an account switch, the loaded profile isn't mine anymore
+  const myProfile = loadedProfile?.id === myId ? loadedProfile : null;
+
+  const refreshMyProfile = useCallback(() => {
+    if (!myId) return;
+    getProfile(myId)
+      .then(setMyProfile)
+      .catch(() => {}); // Falls back to the name saved at sign-up
+  }, [myId]);
+
+  // Load after sign-in
+  useEffect(() => {
+    refreshMyProfile();
+  }, [refreshMyProfile]);
+
   const open = useCallback(() => {
     setMounted(true);
     setIsOpen(true);
-  }, []);
+    refreshMyProfile(); // name or photo may have changed on another device
+  }, [refreshMyProfile]);
   const close = useCallback(() => setIsOpen(false), []);
   const handleClosed = useCallback(() => setMounted(false), []);
 
   return (
-    <SettingsContext.Provider value={{ open, close }}>
+    <SettingsContext.Provider
+      value={{ open, close, myProfile, setMyProfile, refreshMyProfile }}
+    >
       {children}
       {mounted && (
         <SettingsDrawer
@@ -73,18 +104,37 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   );
 }
 
-/** Round button that opens the sidebar: a gear, or the user's initial. */
+/** Round button that opens the sidebar: a gear, or the user's avatar. */
 export function SettingsButton({
   variant = "gear",
 }: {
   variant?: "gear" | "avatar";
 }) {
-  const { open } = useSettings();
+  const { open, myProfile } = useSettings();
   const { t } = useI18n();
   const theme = useTheme();
   const { session } = useAuth();
   const meta = session?.user.user_metadata;
-  const name: string = meta?.display_name ?? meta?.username ?? "?";
+  const name: string =
+    myProfile?.display_name ?? meta?.display_name ?? meta?.username ?? "?";
+
+  if (variant === "avatar" && myProfile?.avatar_url) {
+    return (
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={t("settings.open")}
+        hitSlop={8}
+        style={({ pressed }) => [
+          styles.avatarButton,
+          glassSurface(theme),
+          pressed && styles.pressed,
+        ]}
+      >
+        <Avatar name={name} url={myProfile.avatar_url} size={44} />
+      </Pressable>
+    );
+  }
 
   if (variant === "avatar") {
     return (
@@ -142,7 +192,37 @@ function SettingsDrawer({
   const panelWidth = Math.min(MAX_WIDTH, width * 0.85);
   const { t, language, setLanguage } = useI18n();
   const { session } = useAuth();
-  const [profile, setProfile] = useState<PublicProfile | null>(null);
+  const { myProfile: profile, setMyProfile } = useSettings();
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  async function changePhoto() {
+    setPhotoError(null);
+    try {
+      const photo = await pickAvatarPhoto();
+      if (!photo) return;
+      setPhotoBusy(true);
+      const url = await uploadAvatar(photo);
+      if (profile) setMyProfile({ ...profile, avatar_url: url });
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : t("settings.photoFailed"));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function deletePhoto() {
+    setPhotoError(null);
+    setPhotoBusy(true);
+    try {
+      await removeAvatar();
+      if (profile) setMyProfile({ ...profile, avatar_url: null });
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : t("settings.photoFailed"));
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   // 0 = hidden, 1 = fully open
   const progress = useSharedValue(0);
@@ -157,19 +237,6 @@ function SettingsDrawer({
       if (closedTimer.current) clearTimeout(closedTimer.current);
     };
   }, [isOpen, onClosed, progress]);
-
-  // Fresh profile each time the sidebar opens (name or photo may have changed)
-  const myId = session?.user.id;
-  useEffect(() => {
-    if (!myId || !isOpen) return;
-    let cancelled = false;
-    getProfile(myId)
-      .then((p) => !cancelled && setProfile(p))
-      .catch(() => {}); // Sidebar still works with the sign-up name below
-    return () => {
-      cancelled = true;
-    };
-  }, [myId, isOpen]);
 
   // Signed out (e.g. via the button below): don't leave the drawer over the sign-in screen
   const signedIn = !!session;
@@ -235,7 +302,40 @@ function SettingsDrawer({
 
         {/* Who is signed in */}
         <View style={styles.user}>
-          <Avatar name={name} url={profile?.avatar_url} size={72} />
+          {/* Tap the picture to choose a new one */}
+          <Pressable
+            onPress={changePhoto}
+            disabled={photoBusy}
+            accessibilityRole="button"
+            accessibilityLabel={t("settings.changePhoto")}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Avatar name={name} url={profile?.avatar_url} size={88} />
+            <View
+              style={[
+                styles.cameraBadge,
+                {
+                  backgroundColor: theme.accent,
+                  borderColor: theme.background,
+                },
+              ]}
+            >
+              <SymbolView
+                name={{
+                  ios: "camera.fill",
+                  android: "photo_camera",
+                  web: "photo_camera",
+                }}
+                size={14}
+                tintColor={theme.onAccent}
+              />
+            </View>
+            {photoBusy && (
+              <View style={styles.photoBusy}>
+                <ActivityIndicator color="#fff" />
+              </View>
+            )}
+          </Pressable>
           <View style={styles.names}>
             <ThemedText style={styles.name} numberOfLines={1}>
               {name}
@@ -250,6 +350,37 @@ function SettingsDrawer({
               </ThemedText>
             )}
           </View>
+          <View style={styles.photoActions}>
+            <Pressable
+              onPress={changePhoto}
+              disabled={photoBusy}
+              hitSlop={6}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                {profile?.avatar_url
+                  ? t("settings.changePhoto")
+                  : t("settings.addPhoto")}
+              </ThemedText>
+            </Pressable>
+            {profile?.avatar_url && (
+              <Pressable
+                onPress={deletePhoto}
+                disabled={photoBusy}
+                hitSlop={6}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {t("settings.removePhoto")}
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
+          {photoError && (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {photoError}
+            </ThemedText>
+          )}
         </View>
 
         <View
@@ -292,6 +423,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarLetter: { fontSize: 16, lineHeight: 22, fontWeight: 700 },
+  cameraBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoBusy: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 44,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoActions: {
+    flexDirection: "row",
+    gap: Spacing.four,
+  },
   pressed: {
     opacity: 0.6,
   },

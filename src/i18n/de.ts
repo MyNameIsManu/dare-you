@@ -37,6 +37,10 @@ export const de = {
     title: "Einstellungen",
     close: "Schließen",
     language: "Sprache",
+    addPhoto: "Foto hinzufügen",
+    changePhoto: "Foto ändern",
+    removePhoto: "Entfernen",
+    photoFailed: "Foto konnte nicht gespeichert werden",
   },
   auth: {
     welcomeBack: "Willkommen zurück",
