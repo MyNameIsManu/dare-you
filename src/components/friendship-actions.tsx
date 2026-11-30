@@ -18,7 +18,7 @@ import {
 
 import { ActionButton } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useI18n } from "@/i18n";
 
 /** Friendship status with the matching buttons, for a profile screen. */
@@ -75,7 +75,9 @@ export function FriendshipActions({ profile }: { profile: PublicProfile }) {
 
   if (!status) {
     return error ? (
-      <ThemedText style={styles.error}>{error}</ThemedText>
+      <ThemedText themeColor="dangerText" style={styles.error}>
+        {error}
+      </ThemedText>
     ) : (
       <ActivityIndicator />
     );
@@ -139,7 +141,11 @@ export function FriendshipActions({ profile }: { profile: PublicProfile }) {
         )}
       </View>
 
-      {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+      {error && (
+        <ThemedText themeColor="dangerText" style={styles.error}>
+          {error}
+        </ThemedText>
+      )}
     </View>
   );
 }
@@ -155,7 +161,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   error: {
-    color: Colors.light.danger,
     textAlign: "center",
   },
 });

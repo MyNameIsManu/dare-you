@@ -13,7 +13,7 @@ import {
 import { Avatar } from "@/components/avatar";
 import { glassSurface } from "@/components/glass-card";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { t, useI18n } from "@/i18n";
 
@@ -49,7 +49,7 @@ function Choice({
           styles.circle,
           glassSurface(theme),
           selected && {
-            boxShadow: `0 0 0 2px ${theme.accent}, 0 0 0 6px ${theme.accentSoft}`,
+            boxShadow: `0 0 0 2px ${theme.accentText}, 0 0 0 6px ${theme.accentSoft}`,
           },
         ]}
       >
@@ -143,7 +143,11 @@ export function RecipientPicker({
         {!friends && !error && <ActivityIndicator />}
       </ScrollView>
 
-      {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+      {error && (
+        <ThemedText themeColor="dangerText" style={styles.error}>
+          {error}
+        </ThemedText>
+      )}
       {friends?.length === 0 && (
         <View style={styles.empty}>
           <ThemedText type="small" themeColor="textSecondary">
@@ -190,5 +194,5 @@ const styles = StyleSheet.create({
   selectedLabel: { fontWeight: 700 },
   pressed: { opacity: 0.7 },
   empty: { gap: Spacing.one },
-  error: { color: Colors.light.danger },
+  error: {},
 });

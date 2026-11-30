@@ -23,12 +23,7 @@ import { formatDate } from "@/i18n/format";
 import { BigButton } from "@/components/big-button";
 import { friendName, RecipientPicker } from "@/components/recipient-picker";
 import { ThemedText } from "@/components/themed-text";
-import {
-  Colors,
-  BottomTabInset,
-  MaxContentWidth,
-  Spacing,
-} from "@/constants/theme";
+import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
 import { useIsPhoneWeb, usePhoneWebPadding } from "@/hooks/use-phone-web";
 import { useTheme } from "@/hooks/use-theme";
@@ -364,7 +359,11 @@ export default function CreateScreen() {
             {submitHint}
           </ThemedText>
         )}
-        {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+        {error && (
+          <ThemedText themeColor="dangerText" style={styles.error}>
+            {error}
+          </ThemedText>
+        )}
         <View style={styles.footerRow}>
           <BigButton
             label={submitLabel}
@@ -447,7 +446,6 @@ const styles = StyleSheet.create({
   hint: { textAlign: "center" },
   pressed: { opacity: 0.7 },
   error: {
-    color: Colors.light.danger,
     textAlign: "center",
   },
 });

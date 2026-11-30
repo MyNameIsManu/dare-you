@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { useColorMode, useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 
@@ -26,6 +26,7 @@ export function DateField({
   accessibilityLabel,
 }: DateFieldProps) {
   const theme = useTheme();
+  const mode = useColorMode();
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
 
@@ -37,7 +38,7 @@ export function DateField({
         display="compact"
         minimumDate={minimumDate}
         locale={locale.replace("-", "_")}
-        themeVariant="light"
+        themeVariant={mode}
         accentColor={theme.accent}
         onValueChange={(_, date) => onChange(date)}
       />

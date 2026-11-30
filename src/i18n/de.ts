@@ -33,6 +33,10 @@ export const de = {
     back: "Zurück",
   },
   settings: {
+    theme: "Darstellung",
+    themeSystem: "System",
+    themeLight: "Hell",
+    themeDark: "Dunkel",
     open: "Einstellungen öffnen",
     title: "Einstellungen",
     close: "Schließen",

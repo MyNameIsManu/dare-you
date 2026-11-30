@@ -34,7 +34,7 @@ export function DaresTabs<T extends string>({
             style={({ pressed }) => [
               styles.tab,
               selected && {
-                backgroundColor: "#FFFFFF",
+                backgroundColor: theme.raised,
                 boxShadow: `0 2px 8px ${theme.glassShadow}`,
               },
               pressed && !selected && styles.pressed,
@@ -48,7 +48,10 @@ export function DaresTabs<T extends string>({
             </ThemedText>
             {!!option.badge && (
               <View style={[styles.badge, { backgroundColor: theme.danger }]}>
-                <ThemedText type="smallBold" style={styles.badgeText}>
+                <ThemedText
+                  type="smallBold"
+                  style={[styles.badgeText, { color: theme.onAccent }]}
+                >
                   {option.badge > 9 ? "9+" : option.badge}
                 </ThemedText>
               </View>
@@ -85,5 +88,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { color: "#FFFFFF", fontSize: 11, lineHeight: 14 },
+  badgeText: { fontSize: 11, lineHeight: 14 },
 });

@@ -122,7 +122,7 @@ export function DareCard({
         ) : (
           <ThemedText
             type="smallBold"
-            style={isOverdue ? { color: theme.danger } : undefined}
+            style={isOverdue ? { color: theme.dangerText } : undefined}
             themeColor={isOverdue ? undefined : "textSecondary"}
           >
             {/* Running and invited dares show their deadline, others their result */}

@@ -99,7 +99,7 @@ t("common.from", { name }); // "Von Max" / "From Max"
 
 ## Colours and theme
 
-All colours are defined in `src/constants/theme.ts`. To re-brand, change the values in `BASE` (accent, ink, background ...). Glow, soft fills and urgency tones are derived from them. Components read tokens through `useTheme()`; they contain no hex values. The app is light-only for now (`userInterfaceStyle` in `app.json`). Frosted surfaces use `src/components/glass-card.tsx`.
+All colours are defined in `src/constants/theme.ts`. To re-brand, change the values in `BASE` (accent, ink, background ...). Glow, soft fills and urgency tones are derived from them. Components read tokens through `useTheme()`; they contain no hex values. There is a light and a dark palette; `useTheme()` picks one from the user's choice (Hell / Dunkel / System in the settings drawer) or the device setting. Frosted surfaces use `src/components/glass-card.tsx`.
 
 ## Web deployment
 

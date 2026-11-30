@@ -29,12 +29,7 @@ import { DeadlineRing } from "@/components/deadline-ring";
 import { useNow } from "@/hooks/use-now";
 import { ActionButton } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
-import {
-  Colors,
-  BottomTabInset,
-  MaxContentWidth,
-  Spacing,
-} from "@/constants/theme";
+import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { t, useI18n } from "@/i18n";
 import { GlassScreen } from "@/components/glass-screen";
 import { GlassCard, glassSurface } from "@/components/glass-card";
@@ -319,7 +314,11 @@ export default function DareScreen() {
             ]}
           />
 
-          {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+          {error && (
+            <ThemedText themeColor="dangerText" style={styles.error}>
+              {error}
+            </ThemedText>
+          )}
 
           {!dares ? (
             !error && <ActivityIndicator style={styles.loading} />
@@ -584,7 +583,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   loading: { marginTop: Spacing.six },
   error: {
-    color: Colors.light.danger,
     textAlign: "center",
   },
 });

@@ -7,11 +7,11 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { Colors, Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { Spacing, type Palette } from "@/constants/theme";
+import { useColorMode, useTheme } from "@/hooks/use-theme";
 
 /** The frosted look as a style object, for surfaces that can't be a GlassCard. */
-export function glassSurface(theme: typeof Colors.light): ViewStyle {
+export function glassSurface(theme: Palette): ViewStyle {
   return {
     backgroundColor: theme.glass,
     borderColor: theme.glassBorder,
@@ -48,13 +48,14 @@ export function GlassCard({
   ...rest
 }: GlassCardProps) {
   const theme = useTheme();
+  const mode = useColorMode();
   const shape = { borderRadius: radius, padding };
 
   if (Platform.OS === "ios" && isLiquidGlassAvailable()) {
     return (
       <GlassView
         glassEffectStyle="regular"
-        colorScheme="light"
+        colorScheme={mode}
         style={[shape, style]}
         {...rest}
       >

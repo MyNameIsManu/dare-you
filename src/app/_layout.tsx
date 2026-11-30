@@ -1,22 +1,11 @@
 import { AuthProvider, useAuth } from "@/../utils/auth-context";
 import { DaresProvider } from "@/../utils/dares-context";
-import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { SettingsProvider } from "@/components/settings-drawer";
-import { Colors } from "@/constants/theme";
+import { useColorMode, useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
-
-/** Navigation chrome (headers, back button, screen background) follows our tokens. */
-const navigationTheme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: Colors.light.accent,
-    background: Colors.light.background,
-    text: Colors.light.text,
-  },
-};
 
 export default function RootLayout() {
   return (
@@ -36,6 +25,21 @@ function RootNavigator() {
   const { session, isLoading } = useAuth();
   // Re-renders the stack when the language changes, so titles update
   const { t } = useI18n();
+  const theme = useTheme();
+  const mode = useColorMode();
+
+  // Navigation chrome (headers, back button, screen background) follows our tokens
+  const navigationTheme = {
+    ...(mode === "dark" ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(mode === "dark" ? DarkTheme : DefaultTheme).colors,
+      primary: theme.accentText,
+      background: theme.background,
+      card: theme.background,
+      text: theme.text,
+      border: theme.backgroundSelected,
+    },
+  };
 
   // Wait until we know whether a saved login exists
   if (isLoading) return null;
@@ -67,7 +71,7 @@ function RootNavigator() {
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
     </ThemeProvider>
   );
 }

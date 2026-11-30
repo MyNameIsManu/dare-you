@@ -23,7 +23,7 @@ import {
 
 import { ActionButton } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { getLocale, t, useI18n } from "@/i18n";
 import { glassSurface } from "@/components/glass-card";
@@ -137,7 +137,9 @@ export default function DareDetailScreen() {
 
   if (dare === undefined) {
     return error ? (
-      <ThemedText style={[styles.error, styles.padded]}>{error}</ThemedText>
+      <ThemedText themeColor="dangerText" style={[styles.error, styles.padded]}>
+        {error}
+      </ThemedText>
     ) : (
       <ActivityIndicator style={styles.padded} />
     );
@@ -179,10 +181,9 @@ export default function DareDetailScreen() {
           <ThemedText
             type="smallBold"
             themeColor={
-              isOverdue && dare.status === "open" ? undefined : "textSecondary"
-            }
-            style={
-              isOverdue && dare.status === "open" ? styles.overdue : undefined
+              isOverdue && dare.status === "open"
+                ? "dangerText"
+                : "textSecondary"
             }
           >
             {t("common.dueUntil", { date: formatDate(dare.deadline) })}
@@ -286,7 +287,11 @@ export default function DareDetailScreen() {
           </View>
         )}
 
-        {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+        {error && (
+          <ThemedText themeColor="dangerText" style={styles.error}>
+            {error}
+          </ThemedText>
+        )}
       </ScrollView>
     </GlassScreen>
   );
@@ -365,10 +370,5 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.two,
   },
-  overdue: {
-    color: Colors.light.danger,
-  },
-  error: {
-    color: Colors.light.danger,
-  },
+  error: {},
 });

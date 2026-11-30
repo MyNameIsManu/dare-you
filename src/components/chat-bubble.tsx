@@ -12,7 +12,7 @@ export function useBubbleColors() {
     background: theme.accentSoft,
     text: theme.text,
     meta: theme.textSecondary,
-    ticks: theme.accent,
+    ticks: theme.accentText,
     shadow: theme.glassShadow,
   };
 }

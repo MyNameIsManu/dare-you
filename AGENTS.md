@@ -44,3 +44,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Translations in components
 
 In components always use `const { t } = useI18n();` and never the imported `t` (React Compiler caches the imported one, so the text would not change when the language changes). The imported `t` is only for code outside components (e.g. error messages in utils/).
+
+## Light and dark mode
+
+Colours come in two palettes (`Colors.light`, `Colors.dark`, same keys) in `src/constants/theme.ts`. `useTheme()` returns the right one: the user's choice from the settings drawer (Hell / Dunkel / System, saved in `src/hooks/use-theme.ts`), or the device setting. Never read `Colors.light.x` for a colour that differs between modes: use `theme.x` inline, `themeColor` on `ThemedText`, or build styles from the theme (`createStyles(theme)`). Use `dangerText` for red text and `danger` only for red fills.

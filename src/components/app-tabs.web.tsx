@@ -291,6 +291,7 @@ export function PlusButton({
   size = 36,
   ...props
 }: TabTriggerSlotProps & { label: string; size?: number }) {
+  const theme = useTheme();
   const onLayout = useBubbleTarget(isFocused);
 
   return (
@@ -301,15 +302,20 @@ export function PlusButton({
       accessibilityLabel={label}
       style={({ pressed }) => [
         styles.plusButton,
-        { width: size, height: size, borderRadius: size / 2 },
-        isFocused && styles.plusFocused,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: theme.accent,
+        },
+        isFocused && { ...styles.plusFocused, borderColor: theme.accentSoft },
         pressed && styles.pressed,
       ]}
     >
       <SymbolView
         name={{ ios: "plus", android: "add", web: "add" }}
         size={Math.round(size * 0.55)}
-        tintColor={Colors.light.onAccent}
+        tintColor={theme.onAccent}
       />
     </Pressable>
   );
@@ -382,6 +388,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 5,
     borderRadius: 9,
+    // Same in light and dark: a red fill with white text
     backgroundColor: Colors.light.danger,
     alignItems: "center",
     justifyContent: "center",
@@ -447,13 +454,11 @@ const styles = StyleSheet.create({
     right: -10,
   },
   plusButton: {
-    backgroundColor: Colors.light.accent,
     alignItems: "center",
     justifyContent: "center",
   },
   plusFocused: {
     borderWidth: 3,
-    borderColor: Colors.light.accentSoft,
   },
   tabButtonView: {
     flexDirection: "row",

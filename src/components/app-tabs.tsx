@@ -1,11 +1,11 @@
 import { useDares } from "@/../utils/dares-context";
 import { NativeTabs } from "expo-router/native-tabs";
 
-import { Colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
 export default function AppTabs() {
-  const colors = Colors.light;
+  const colors = useTheme();
   const { waitingForMe } = useDares();
   const { t } = useI18n();
 

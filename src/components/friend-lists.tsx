@@ -25,7 +25,7 @@ import {
 import { glassSurface } from "@/components/glass-card";
 import { ActionButton, ProfileRow } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
@@ -142,7 +142,9 @@ export function FriendLists() {
 
   if (!lists) {
     return error ? (
-      <ThemedText style={styles.error}>{error}</ThemedText>
+      <ThemedText themeColor="dangerText" style={styles.error}>
+        {error}
+      </ThemedText>
     ) : (
       <ActivityIndicator style={styles.loading} />
     );
@@ -189,7 +191,11 @@ export function FriendLists() {
         <RefreshControl refreshing={refreshing} onRefresh={refresh} />
       }
     >
-      {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+      {error && (
+        <ThemedText themeColor="dangerText" style={styles.error}>
+          {error}
+        </ThemedText>
+      )}
 
       {lists.incoming.length > 0 && (
         <Section
@@ -427,7 +433,6 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 12, lineHeight: 16 },
   pressed: { opacity: 0.7 },
   error: {
-    color: Colors.light.danger,
     marginTop: Spacing.two,
   },
 });

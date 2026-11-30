@@ -32,7 +32,7 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import { THEME_MODES, useTheme, useThemeMode } from "@/hooks/use-theme";
 import { LANGUAGES, LANGUAGE_NAMES, useI18n } from "@/i18n";
 
 const ANIMATION_MS = 250;
@@ -191,6 +191,7 @@ function SettingsDrawer({
   const { width } = useWindowDimensions();
   const panelWidth = Math.min(MAX_WIDTH, width * 0.85);
   const { t, language, setLanguage } = useI18n();
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const { session } = useAuth();
   const { myProfile: profile, setMyProfile } = useSettings();
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -397,6 +398,25 @@ function SettingsDrawer({
             value={language}
             onChange={setLanguage}
             getLabel={(l) => LANGUAGE_NAMES[l]}
+            size="small"
+          />
+        </View>
+
+        <View style={styles.setting}>
+          <ThemedText type="smallBold">{t("settings.theme")}</ThemedText>
+          <SegmentedControl
+            options={THEME_MODES}
+            value={themeMode}
+            onChange={setThemeMode}
+            getLabel={(m) =>
+              t(
+                m === "system"
+                  ? "settings.themeSystem"
+                  : m === "light"
+                    ? "settings.themeLight"
+                    : "settings.themeDark",
+              )
+            }
             size="small"
           />
         </View>

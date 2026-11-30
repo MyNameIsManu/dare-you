@@ -13,7 +13,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useI18n } from "@/i18n";
-import { Colors } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import type { Palette } from "@/constants/theme";
 
 type Mode = "signIn" | "signUp";
 
@@ -21,6 +22,8 @@ const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
 export default function SignInScreen() {
   const { t } = useI18n();
+  const theme = useTheme();
+  const styles = createStyles(theme);
   const [mode, setMode] = useState<Mode>("signIn");
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -117,6 +120,7 @@ export default function SignInScreen() {
               <TextInput
                 style={styles.input}
                 placeholder={t("auth.displayName")}
+                placeholderTextColor={theme.textSecondary}
                 value={displayName}
                 onChangeText={setDisplayName}
                 autoComplete="name"
@@ -125,6 +129,7 @@ export default function SignInScreen() {
               <TextInput
                 style={styles.input}
                 placeholder={t("auth.username")}
+                placeholderTextColor={theme.textSecondary}
                 value={username}
                 onChangeText={(text) => setUsername(text.toLowerCase())}
                 autoCapitalize="none"
@@ -138,6 +143,7 @@ export default function SignInScreen() {
           <TextInput
             style={styles.input}
             placeholder={t("auth.email")}
+            placeholderTextColor={theme.textSecondary}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -150,6 +156,7 @@ export default function SignInScreen() {
           <TextInput
             style={styles.input}
             placeholder={t("auth.password")}
+            placeholderTextColor={theme.textSecondary}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -169,7 +176,7 @@ export default function SignInScreen() {
             disabled={loading}
           >
             {loading ? (
-              <ActivityIndicator color={Colors.light.onAccent} />
+              <ActivityIndicator color={theme.onAccent} />
             ) : (
               <Text style={styles.buttonText}>
                 {isSignUp ? t("auth.signUp") : t("auth.signIn")}
@@ -188,40 +195,47 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Colors.light.background },
-  container: { flex: 1, justifyContent: "center", padding: 24 },
-  title: { fontSize: 36, fontWeight: "800", textAlign: "center" },
-  subtitle: {
-    fontSize: 16,
-    color: Colors.light.textSecondary,
-    textAlign: "center",
-    marginTop: 8,
-    marginBottom: 32,
-  },
-  form: { gap: 12 },
-  input: {
-    borderWidth: 1,
-    borderColor: Colors.light.backgroundSelected,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  error: { color: Colors.light.danger },
-  info: { color: Colors.light.success },
-  button: {
-    backgroundColor: Colors.light.accent,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  buttonPressed: { opacity: 0.7 },
-  buttonText: { color: Colors.light.onAccent, fontSize: 16, fontWeight: "600" },
-  switchText: {
-    color: Colors.light.textSecondary,
-    textAlign: "center",
-    marginTop: 8,
-  },
-});
+const createStyles = (theme: Palette) =>
+  StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: theme.background },
+    container: { flex: 1, justifyContent: "center", padding: 24 },
+    title: {
+      fontSize: 36,
+      fontWeight: "800",
+      textAlign: "center",
+      color: theme.text,
+    },
+    subtitle: {
+      fontSize: 16,
+      color: theme.textSecondary,
+      textAlign: "center",
+      marginTop: 8,
+      marginBottom: 32,
+    },
+    form: { gap: 12 },
+    input: {
+      borderWidth: 1,
+      borderColor: theme.backgroundSelected,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      color: theme.text,
+    },
+    error: { color: theme.danger },
+    info: { color: theme.success },
+    button: {
+      backgroundColor: theme.accent,
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: "center",
+      marginTop: 4,
+    },
+    buttonPressed: { opacity: 0.7 },
+    buttonText: { color: theme.onAccent, fontSize: 16, fontWeight: "600" },
+    switchText: {
+      color: theme.textSecondary,
+      textAlign: "center",
+      marginTop: 8,
+    },
+  });

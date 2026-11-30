@@ -11,7 +11,7 @@ import {
 
 import { Avatar } from "@/components/avatar";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { t, useI18n } from "@/i18n";
 
@@ -90,7 +90,9 @@ export function FriendPicker({
 
   if (!friends) {
     return error ? (
-      <ThemedText style={styles.error}>{error}</ThemedText>
+      <ThemedText themeColor="dangerText" style={styles.error}>
+        {error}
+      </ThemedText>
     ) : (
       <ActivityIndicator />
     );
@@ -251,7 +253,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   error: {
-    color: Colors.light.danger,
     textAlign: "center",
   },
 });

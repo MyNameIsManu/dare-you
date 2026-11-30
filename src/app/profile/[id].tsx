@@ -6,7 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { FriendshipActions } from "@/components/friendship-actions";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, MaxContentWidth, Spacing } from "@/constants/theme";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
@@ -59,7 +59,9 @@ export default function ProfileScreen() {
         {loading ? (
           <ActivityIndicator style={styles.spinner} />
         ) : error ? (
-          <ThemedText style={styles.error}>{error}</ThemedText>
+          <ThemedText themeColor="dangerText" style={styles.error}>
+            {error}
+          </ThemedText>
         ) : !profile ? (
           <ThemedText themeColor="textSecondary">
             {t("profile.notFound")}
@@ -100,7 +102,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.six,
   },
   error: {
-    color: Colors.light.danger,
     textAlign: "center",
   },
   header: {

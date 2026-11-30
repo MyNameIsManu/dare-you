@@ -9,7 +9,7 @@ import {
 
 import { supabase } from "@/../utils/supabase";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
@@ -57,7 +57,11 @@ export function SignOutButton() {
       {isSigningOut ? (
         <ActivityIndicator color={theme.textSecondary} />
       ) : (
-        <ThemedText type="smallBold" style={styles.label}>
+        <ThemedText
+          type="smallBold"
+          themeColor="dangerText"
+          style={styles.label}
+        >
           {t("auth.signOut")}
         </ThemedText>
       )}
@@ -74,9 +78,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderRadius: Spacing.five,
   },
-  label: {
-    color: Colors.light.danger,
-  },
+  label: {},
   pressed: {
     opacity: 0.7,
   },

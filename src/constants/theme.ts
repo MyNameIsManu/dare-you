@@ -14,9 +14,12 @@ import { Platform } from "react-native";
  * Rules:
  * - Components never contain hex values: use `useTheme()` (or
  *   `<ThemedText themeColor>` / `<ThemedView type>`).
- * - `StyleSheet.create` can't call hooks. While the app is light-only,
- *   `Colors.light.x` is the static way to reach a token there. When dark mode
- *   comes back, move those spots to inline `theme.x`.
+ * - `StyleSheet.create` can't call hooks, so a token that changes with the
+ *   theme goes inline (`style={[styles.x, { color: theme.y }]}`), or the
+ *   styles are built from the theme: `createStyles(theme)`.
+ * - Light and dark have the same keys. Fills that carry white text (buttons)
+ *   use `accent`; rings, progress and text in the accent tone use the
+ *   `urgency*` / `accentText` tokens, which are lighter in dark mode.
  */
 const BASE = {
   /** The one brand colour: primary actions, rings, progress, links */
@@ -45,45 +48,94 @@ function darken(hex: string, amount: number) {
   return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export const Colors = {
-  light: {
-    // Base
-    text: BASE.ink,
-    textSecondary: BASE.mute,
-    background: BASE.ground,
-    backgroundElement: withAlpha(BASE.ink, 0.05),
-    backgroundSelected: withAlpha(BASE.ink, 0.1),
+const light = {
+  // Base
+  text: BASE.ink,
+  textSecondary: BASE.mute,
+  background: BASE.ground,
+  backgroundElement: withAlpha(BASE.ink, 0.05),
+  backgroundSelected: withAlpha(BASE.ink, 0.1),
 
-    // Accent (derived from BASE.accent)
-    accent: BASE.accent,
-    /** Darker tone for text on light/glass surfaces (contrast) */
-    accentText: darken(BASE.accent, 0.18),
-    /** Text and icons on top of an accent fill */
-    onAccent: "#FFFFFF",
-    accentSoft: withAlpha(BASE.accent, 0.12),
-    accentGlow: withAlpha(BASE.accent, 0.25),
+  // Accent (derived from BASE.accent)
+  accent: BASE.accent,
+  /** Darker tone for text on light/glass surfaces (contrast) */
+  accentText: darken(BASE.accent, 0.18),
+  /** Text and icons on top of an accent fill */
+  onAccent: "#FFFFFF",
+  accentSoft: withAlpha(BASE.accent, 0.12),
+  accentGlow: withAlpha(BASE.accent, 0.25),
 
-    // Glass surfaces
-    glass: "rgba(255,255,255,0.58)",
-    glassBorder: "rgba(255,255,255,0.8)",
-    glassHighlight: "rgba(255,255,255,0.95)",
-    glassShadow: "rgba(30,45,70,0.09)",
-    /** Soft colour spots behind the glass (see GlassScreen) */
-    orb: withAlpha(BASE.accent, 0.3),
-    orbFade: withAlpha(BASE.accent, 0),
+  // Glass surfaces
+  glass: "rgba(255,255,255,0.58)",
+  glassBorder: "rgba(255,255,255,0.8)",
+  glassHighlight: "rgba(255,255,255,0.95)",
+  glassShadow: "rgba(30,45,70,0.09)",
+  /** Soft colour spots behind the glass (see GlassScreen) */
+  orb: withAlpha(BASE.accent, 0.3),
+  orbFade: withAlpha(BASE.accent, 0),
 
-    // Feedback
-    danger: BASE.danger,
-    success: BASE.success,
+  /** Raised surface, e.g. the selected segment of a switch */
+  raised: "#FFFFFF",
 
-    // Deadline urgency (see utils/dare-progress.ts)
-    urgencyCalm: BASE.ink,
-    urgencySoon: BASE.accent,
-    urgencyUrgent: darken(BASE.accent, 0.18),
-  },
+  // Feedback
+  /** Fill (badges) */
+  danger: BASE.danger,
+  /** Text and icons in the danger tone */
+  dangerText: BASE.danger,
+  success: BASE.success,
+
+  // Deadline urgency (see utils/dare-progress.ts)
+  urgencyCalm: BASE.ink,
+  urgencySoon: BASE.accent,
+  urgencyUrgent: darken(BASE.accent, 0.18),
+};
+
+export type ThemeColor = keyof typeof light;
+/** Every theme has the same keys. */
+export type Palette = Record<ThemeColor, string>;
+
+const DARK = {
+  ink: "#F2F4F8",
+  mute: "#A8AFBC",
+  ground: "#0E1219",
+  /** Fill behind white text; a touch brighter than BASE.accent */
+  accent: "#4F74A2",
+  /** Accent tone for text, rings and progress on dark surfaces */
+  accentBright: "#7BA0D0",
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light;
+const dark: Palette = {
+  text: DARK.ink,
+  textSecondary: DARK.mute,
+  background: DARK.ground,
+  backgroundElement: withAlpha("#FFFFFF", 0.07),
+  backgroundSelected: withAlpha("#FFFFFF", 0.12),
+
+  accent: DARK.accent,
+  accentText: "#8FB1DB",
+  onAccent: "#FFFFFF",
+  accentSoft: withAlpha(DARK.accentBright, 0.2),
+  accentGlow: withAlpha(DARK.accent, 0.45),
+
+  glass: "rgba(255,255,255,0.07)",
+  glassBorder: "rgba(255,255,255,0.14)",
+  glassHighlight: "rgba(255,255,255,0.16)",
+  glassShadow: "rgba(0,0,0,0.38)",
+  orb: withAlpha("#4A74AA", 0.38),
+  orbFade: withAlpha("#4A74AA", 0),
+
+  raised: "#2B3446",
+
+  danger: BASE.danger,
+  dangerText: "#FF8A8A",
+  success: "#66BB6A",
+
+  urgencyCalm: DARK.ink,
+  urgencySoon: DARK.accentBright,
+  urgencyUrgent: "#9DBBE0",
+};
+
+export const Colors: { light: Palette; dark: Palette } = { light, dark };
 
 export const Fonts = Platform.select({
   ios: {

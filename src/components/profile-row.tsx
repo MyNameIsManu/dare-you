@@ -111,7 +111,7 @@ export function ActionButton({
   const textColor = isPrimary
     ? theme.onAccent
     : variant === "danger"
-      ? theme.danger
+      ? theme.dangerText
       : theme.text;
 
   return (

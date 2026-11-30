@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from "react-native";
@@ -26,7 +25,7 @@ import {
 import { glassSurface } from "@/components/glass-card";
 import { ActionButton, ProfileRow } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
@@ -147,7 +146,11 @@ export function FriendSearch() {
         <FriendLists />
       ) : (
         <>
-          {error && <Text style={styles.error}>{error}</Text>}
+          {error && (
+            <ThemedText themeColor="dangerText" style={styles.error}>
+              {error}
+            </ThemedText>
+          )}
 
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -212,6 +215,6 @@ const styles = StyleSheet.create({
     // Hide the browser's default focus ring; the bar's border shows focus instead
     ...({ outlineStyle: "none" } as object),
   },
-  error: { color: Colors.light.danger, marginTop: 8 },
+  error: { marginTop: 8 },
   empty: { textAlign: "center", marginTop: 24 },
 });

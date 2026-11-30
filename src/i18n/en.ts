@@ -31,6 +31,10 @@ export const en: Translations = {
     back: "Back",
   },
   settings: {
+    theme: "Appearance",
+    themeSystem: "System",
+    themeLight: "Light",
+    themeDark: "Dark",
     open: "Open settings",
     title: "Settings",
     close: "Close",
