@@ -22,10 +22,15 @@ import { DateField } from "@/components/date-field";
 import { formatDate } from "@/i18n/format";
 import { BigButton } from "@/components/big-button";
 import { friendName, RecipientPicker } from "@/components/recipient-picker";
+import { TabHeader } from "@/components/tab-header";
 import { ThemedText } from "@/components/themed-text";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
-import { useIsPhoneWeb, usePhoneWebPadding } from "@/hooks/use-phone-web";
+import {
+  useIsPhoneWeb,
+  usePhoneWebPadding,
+  useTabHeaderTop,
+} from "@/hooks/use-phone-web";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { GlassScreen } from "@/components/glass-screen";
@@ -73,11 +78,14 @@ export default function CreateScreen() {
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
     ...safeAreaInsets,
+    // The header position comes from useTabHeaderTop() (same on every tab)
+    top: 0,
     // The send button below the scroll view carries the tab bar inset
     bottom: Spacing.three,
   };
   const isPhoneWeb = useIsPhoneWeb();
   const phoneWebPadding = usePhoneWebPadding();
+  const headerTop = useTabHeaderTop();
   const footerBottom = Platform.select({
     // Phone-sized web: the send button sits above the floating tab bar
     web: isPhoneWeb
@@ -191,16 +199,15 @@ export default function CreateScreen() {
   }
 
   const contentPlatformStyle = Platform.select({
+    ios: { paddingTop: headerTop },
     android: {
-      paddingTop: insets.top,
+      paddingTop: headerTop,
       paddingLeft: insets.left,
       paddingRight: insets.right,
       paddingBottom: insets.bottom,
     },
-    web: isPhoneWeb
-      ? // Bottom space is carried by the footer with the send button
-        { paddingTop: phoneWebPadding.paddingTop, paddingBottom: Spacing.four }
-      : { paddingTop: Spacing.six, paddingBottom: Spacing.four },
+    // Bottom space is carried by the footer with the send button
+    web: { paddingTop: headerTop, paddingBottom: Spacing.four },
   });
 
   return (
@@ -213,9 +220,7 @@ export default function CreateScreen() {
         contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}
       >
         <View style={styles.container}>
-          <ThemedText type="subtitle" style={styles.heading}>
-            {t("create.newDare")}
-          </ThemedText>
+          <TabHeader title={t("create.newDare")} />
 
           <View style={styles.section}>
             <ThemedText type="smallBold" style={styles.sectionTitle}>
@@ -392,9 +397,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: Spacing.five,
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.four,
+    paddingBottom: Spacing.four,
   },
-  heading: { textAlign: "center" },
   section: { gap: Spacing.three },
   sectionTitle: { fontSize: 18, lineHeight: 22 },
   titleInput: {
