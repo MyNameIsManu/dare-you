@@ -19,7 +19,6 @@ export const de = {
     overdueSince: "Überfällig seit {date}",
   },
   tabs: {
-    home: "Home",
     dares: "Dares",
     create: "Neu",
     friends: "Freunde",
@@ -70,21 +69,11 @@ export const de = {
     signOutFailed: "Abmelden fehlgeschlagen",
   },
   home: {
-    invitationsOne: "1 neue Herausforderung wartet auf dich",
-    invitationsOther: "{count} neue Herausforderungen warten auf dich",
-    view: "Ansehen ›",
-    allDone: "Alles erledigt",
-    noOpenDares: "Du hast gerade keine offenen Dares.",
-    createDare: "Neuen Dare erstellen",
     nextDue: "Als Nächstes fällig",
     ownDare: "Eigener Dare",
     fromPerson: "von {name}",
     timePassed: "{percent} % der Zeit vorbei",
-    openCount: "{count} offen",
-    inReviewCount: "{count} in Prüfung",
-    yourDares: "Deine Dares",
     inReview: "In Prüfung",
-    greeting: "Hallo {name}",
   },
   progress: {
     // Units only: shown as "3 Tage" or big "3" + "Tage übrig" in the ring
