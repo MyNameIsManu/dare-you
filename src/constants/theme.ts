@@ -21,6 +21,14 @@ import { Platform } from "react-native";
  *   use `accent`; rings, progress and text in the accent tone use the
  *   `urgency*` / `accentText` tokens, which are lighter in dark mode.
  */
+/** The DARE logo (see DareLogo): ink = letters and the A, tick = the check mark */
+const LOGO = {
+  ink: "#0F1A14",
+  tick: "#00B25F",
+  darkInk: "#F2FBF5",
+  darkTick: "#2EE58A",
+} as const;
+
 const BASE = {
   /** The one brand colour: primary actions, rings, progress, links */
   accent: "#466995",
@@ -77,6 +85,10 @@ const light = {
   /** Raised surface, e.g. the selected segment of a switch */
   raised: "#FFFFFF",
 
+  // Logo
+  logoInk: LOGO.ink,
+  logoTick: LOGO.tick,
+
   // Feedback
   /** Fill (badges) */
   danger: BASE.danger,
@@ -125,6 +137,9 @@ const dark: Palette = {
   orbFade: withAlpha("#4A74AA", 0),
 
   raised: "#2B3446",
+
+  logoInk: LOGO.darkInk,
+  logoTick: LOGO.darkTick,
 
   danger: BASE.danger,
   dangerText: "#FF8A8A",

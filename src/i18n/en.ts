@@ -44,6 +44,9 @@ export const en: Translations = {
     photoFailed: "Couldn't save the photo",
   },
   auth: {
+    // The pun: "Hello" + the DARE logo reads "Hello there"
+    hello: "Hello",
+    helloThere: "Hello there",
     welcomeBack: "Welcome back",
     createAccount: "Create your account",
     displayName: "Display name",

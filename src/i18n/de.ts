@@ -46,6 +46,9 @@ export const de = {
     photoFailed: "Foto konnte nicht gespeichert werden",
   },
   auth: {
+    // Der Wortwitz bleibt englisch: "Hello" + DARE-Logo = "Hello there"
+    hello: "Hello",
+    helloThere: "Hello there",
     welcomeBack: "Willkommen zurück",
     createAccount: "Konto erstellen",
     displayName: "Anzeigename",

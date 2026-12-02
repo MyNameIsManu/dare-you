@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useI18n } from "@/i18n";
 import { useTheme } from "@/hooks/use-theme";
+import { DareLogo } from "@/components/dare-logo";
 import type { Palette } from "@/constants/theme";
 
 type Mode = "signIn" | "signUp";
@@ -109,7 +110,17 @@ export default function SignInScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Text style={styles.title}>DareYou</Text>
+        <View
+          style={styles.hero}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={t("auth.helloThere")}
+        >
+          <Text style={styles.hello} importantForAccessibility="no">
+            {t("auth.hello")}
+          </Text>
+          <DareLogo width={170} accessibilityLabel="" />
+        </View>
         <Text style={styles.subtitle}>
           {isSignUp ? t("auth.createAccount") : t("auth.welcomeBack")}
         </Text>
@@ -199,10 +210,15 @@ const createStyles = (theme: Palette) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: theme.background },
     container: { flex: 1, justifyContent: "center", padding: 24 },
-    title: {
-      fontSize: 36,
+    hero: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
+    },
+    hello: {
+      fontSize: 34,
       fontWeight: "800",
-      textAlign: "center",
       color: theme.text,
     },
     subtitle: {
