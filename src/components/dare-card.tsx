@@ -3,7 +3,7 @@ import {
   dareProgress,
   progressLabel,
 } from "@/../utils/dare-progress";
-import type { Dare } from "@/../utils/dares";
+import { personName, type Dare, type DarePerson } from "@/../utils/dares";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { Avatar } from "@/components/avatar";
 import { ThemedText } from "@/components/themed-text";
 import { TimeProgressBar } from "@/components/time-progress-bar";
 import { Spacing } from "@/constants/theme";
@@ -35,6 +36,7 @@ export function DareCard({
   dare,
   highlight = false,
   subtitle,
+  person,
   actions,
   onPress,
 }: {
@@ -42,6 +44,8 @@ export function DareCard({
   highlight?: boolean;
   /** Extra line above the title, e.g. "An Max" */
   subtitle?: string;
+  /** Shown as a small avatar next to the subtitle */
+  person?: DarePerson | null;
   /** Buttons shown at the bottom of the card */
   actions?: ReactNode;
   /** Makes the card tappable, e.g. to open the detail screen */
@@ -92,9 +96,23 @@ export function DareCard({
         style={({ pressed }) => [styles.content, pressed && styles.pressed]}
       >
         {subtitle && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {subtitle}
-          </ThemedText>
+          <View style={styles.subtitle}>
+            {person && (
+              <Avatar
+                name={personName(person)}
+                url={person.avatar_url}
+                size={22}
+              />
+            )}
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              numberOfLines={1}
+              style={styles.subtitleText}
+            >
+              {subtitle}
+            </ThemedText>
+          </View>
         )}
         <ThemedText style={styles.title}>{dare.title}</ThemedText>
         {dare.description && (
@@ -163,6 +181,13 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.one,
   },
+  subtitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    marginBottom: Spacing.half,
+  },
+  subtitleText: { flexShrink: 1 },
   title: {
     fontSize: 17,
     lineHeight: 24,

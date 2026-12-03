@@ -185,6 +185,12 @@ export default function DareScreen() {
     router.push({ pathname: "/dares/[id]", params: { id: String(dare.id) } });
   }
 
+  /** The other person in a dare between two people, null for your own. */
+  function otherProfile(dare: Dare) {
+    if (dare.creator_id === dare.assignee_id) return null;
+    return dare.creator_id === myId ? dare.assignee : dare.creator;
+  }
+
   /** "An Max" / "Von Max" for dares between two people, nothing for your own. */
   function otherPerson(dare: Dare) {
     if (dare.creator_id === dare.assignee_id) return undefined;
@@ -265,6 +271,7 @@ export default function DareScreen() {
               key={dare.id}
               dare={dare}
               subtitle={otherPerson(dare)}
+              person={otherProfile(dare)}
               onPress={() => openDare(dare)}
             />
           ))}
@@ -381,6 +388,7 @@ export default function DareScreen() {
                         key={dare.id}
                         dare={dare}
                         subtitle={otherPerson(dare)}
+                        person={otherProfile(dare)}
                         highlight={
                           dare.id === highlightId || dare.id === acceptedId
                         }
@@ -405,6 +413,7 @@ export default function DareScreen() {
                         subtitle={t("common.from", {
                           name: personName(dare.creator),
                         })}
+                        person={dare.creator}
                         onPress={() => openDare(dare)}
                         actions={
                           <>
@@ -437,6 +446,7 @@ export default function DareScreen() {
                         key={dare.id}
                         dare={dare}
                         subtitle={otherPerson(dare)}
+                        person={otherProfile(dare)}
                         onPress={() => openDare(dare)}
                       />
                     ))}
@@ -457,6 +467,7 @@ export default function DareScreen() {
                         key={dare.id}
                         dare={dare}
                         subtitle={otherPerson(dare)}
+                        person={otherProfile(dare)}
                         onPress={() => openDare(dare)}
                       />
                     ))}
@@ -478,6 +489,7 @@ export default function DareScreen() {
                         subtitle={t("dares.proofFrom", {
                           name: personName(dare.assignee),
                         })}
+                        person={dare.assignee}
                         onPress={() => openDare(dare)}
                         actions={
                           <ActionButton
@@ -502,6 +514,7 @@ export default function DareScreen() {
                         subtitle={t("common.to", {
                           name: personName(dare.assignee),
                         })}
+                        person={dare.assignee}
                         highlight={dare.id === highlightId}
                         onPress={() => openDare(dare)}
                         actions={
