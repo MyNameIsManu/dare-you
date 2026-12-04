@@ -21,6 +21,7 @@ import {
   View,
 } from "react-native";
 
+import { Avatar } from "@/components/avatar";
 import { ActionButton } from "@/components/profile-row";
 import { ThemedText } from "@/components/themed-text";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
@@ -158,6 +159,8 @@ export default function DareDetailScreen() {
   const isOverdue = new Date(dare.deadline) < new Date();
   const canSubmit = isAssignee && dare.status === "open" && !isOverdue;
   const canReview = isCreator && !isOwnDare && dare.status === "submitted";
+  // Who I'm doing this dare with (shown with their avatar at the top)
+  const otherPerson = isCreator ? dare.assignee : dare.creator;
 
   return (
     <GlassScreen>
@@ -170,11 +173,23 @@ export default function DareDetailScreen() {
         {/* About the dare */}
         <View style={styles.section}>
           {!isOwnDare && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {isCreator
-                ? t("common.to", { name: personName(dare.assignee) })
-                : t("common.from", { name: personName(dare.creator) })}
-            </ThemedText>
+            <View style={styles.person}>
+              <Avatar
+                name={personName(otherPerson)}
+                url={otherPerson?.avatar_url}
+                size={32}
+              />
+              <ThemedText
+                type="small"
+                themeColor="textSecondary"
+                numberOfLines={1}
+                style={styles.personName}
+              >
+                {t(isCreator ? "common.to" : "common.from", {
+                  name: personName(otherPerson),
+                })}
+              </ThemedText>
+            </View>
           )}
           <ThemedText type="subtitle">{dare.title}</ThemedText>
           {dare.description && <ThemedText>{dare.description}</ThemedText>}
@@ -349,6 +364,12 @@ const styles = StyleSheet.create({
   padded: {
     padding: Spacing.four,
   },
+  person: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  personName: { flexShrink: 1 },
   section: {
     gap: Spacing.two,
   },
