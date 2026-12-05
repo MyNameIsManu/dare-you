@@ -10,12 +10,13 @@ import {
 import { useDares } from "@/../utils/dares-context";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -161,6 +162,7 @@ export default function DareDetailScreen() {
   const canReview = isCreator && !isOwnDare && dare.status === "submitted";
   // Who I'm doing this dare with (shown with their avatar at the top)
   const otherPerson = isCreator ? dare.assignee : dare.creator;
+  const otherPersonId = isCreator ? dare.assignee_id : dare.creator_id;
 
   return (
     <GlassScreen>
@@ -173,23 +175,37 @@ export default function DareDetailScreen() {
         {/* About the dare */}
         <View style={styles.section}>
           {!isOwnDare && (
-            <View style={styles.person}>
-              <Avatar
-                name={personName(otherPerson)}
-                url={otherPerson?.avatar_url}
-                size={32}
-              />
-              <ThemedText
-                type="small"
-                themeColor="textSecondary"
-                numberOfLines={1}
-                style={styles.personName}
+            <Link
+              href={{
+                pathname: "/profile/[id]",
+                params: { id: otherPersonId },
+              }}
+              asChild
+            >
+              <Pressable
+                accessibilityRole="link"
+                accessibilityHint={t("profile.openHint")}
+                style={styles.personLink}
               >
-                {t(isCreator ? "common.to" : "common.from", {
-                  name: personName(otherPerson),
-                })}
-              </ThemedText>
-            </View>
+                <View style={styles.person}>
+                  <Avatar
+                    name={personName(otherPerson)}
+                    url={otherPerson?.avatar_url}
+                    size={32}
+                  />
+                  <ThemedText
+                    type="small"
+                    themeColor="textSecondary"
+                    numberOfLines={1}
+                    style={styles.personName}
+                  >
+                    {t(isCreator ? "common.to" : "common.from", {
+                      name: personName(otherPerson),
+                    })}
+                  </ThemedText>
+                </View>
+              </Pressable>
+            </Link>
           )}
           <ThemedText type="subtitle">{dare.title}</ThemedText>
           {dare.description && <ThemedText>{dare.description}</ThemedText>}
@@ -370,6 +386,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   personName: { flexShrink: 1 },
+  // Only as wide as avatar + name, so the empty space beside it isn't a link
+  personLink: { alignSelf: "flex-start", maxWidth: "100%" },
   section: {
     gap: Spacing.two,
   },
