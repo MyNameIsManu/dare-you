@@ -351,7 +351,7 @@ export default function DareScreen() {
                           style={styles.hero}
                         >
                           <ThemedText type="small" themeColor="textSecondary">
-                            {t("home.nextDue")}
+                            {t("dareInfo.nextDue")}
                           </ThemedText>
                           <DeadlineRing progress={dareProgress(next, now)} />
                           <View style={styles.heroText}>
@@ -368,12 +368,12 @@ export default function DareScreen() {
                               style={styles.center}
                             >
                               {next.creator_id === myId
-                                ? t("home.ownDare")
-                                : t("home.fromPerson", {
+                                ? t("dareInfo.ownDare")
+                                : t("dareInfo.fromPerson", {
                                     name: personName(next.creator),
                                   })}
                               {" · "}
-                              {t("home.timePassed", {
+                              {t("dareInfo.timePassed", {
                                 percent: Math.round(
                                   dareProgress(next, now).elapsed * 100,
                                 ),

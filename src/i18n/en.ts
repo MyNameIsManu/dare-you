@@ -68,7 +68,7 @@ export const en: Translations = {
     signOutHint: "You can sign in again at any time.",
     signOutFailed: "Sign out failed",
   },
-  home: {
+  dareInfo: {
     nextDue: "Due next",
     ownDare: "Your own dare",
     fromPerson: "from {name}",

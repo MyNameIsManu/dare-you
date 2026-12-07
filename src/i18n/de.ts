@@ -71,7 +71,7 @@ export const de = {
     signOutHint: "Du kannst dich jederzeit wieder anmelden.",
     signOutFailed: "Abmelden fehlgeschlagen",
   },
-  home: {
+  dareInfo: {
     nextDue: "Als Nächstes fällig",
     ownDare: "Eigener Dare",
     fromPerson: "von {name}",

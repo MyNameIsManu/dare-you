@@ -41,7 +41,7 @@ export function DareProgressRow({ dare, now, onPress }: Props) {
           {inReview ? (
             <ThemedView type="backgroundSelected" style={styles.badge}>
               <ThemedText type="small" themeColor="textSecondary">
-                {t("home.inReview")}
+                {t("dareInfo.inReview")}
               </ThemedText>
             </ThemedView>
           ) : (
