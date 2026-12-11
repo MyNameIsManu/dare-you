@@ -9,6 +9,13 @@ import {
 } from "@/../utils/comments";
 import type { Dare } from "@/../utils/dares";
 import { useDares } from "@/../utils/dares-context";
+import {
+  countReactions,
+  getReactions,
+  setReaction,
+  type DareReaction,
+  type ReactionEmoji,
+} from "@/../utils/reactions";
 import { supabase } from "@/../utils/supabase";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -20,15 +27,19 @@ const HIGHLIGHT_MS = 2000;
 
 /**
  * Everything the comment section and the input bar of a dare share:
- * the comments (live), who may write and delete, and the reply target.
+ * the comments and reactions (live), who may write and delete, and the
+ * reply target.
  */
 export function useDareComments(dare: Dare | null | undefined, myId?: string) {
   const { t } = useI18n();
   const dareId = dare?.id;
   const [comments, setComments] = useState<DareComment[] | null>(null);
+  const [reactions, setReactions] = useState<DareReaction[]>([]);
   const [canWrite, setCanWrite] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [replyTo, setReplyTo] = useState<DareComment | null>(null);
+  // The one comment whose emoji bar is open (only one at a time)
+  const [pickerFor, setPickerFor] = useState<number | null>(null);
   // The comment I just sent glows briefly
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,19 +47,21 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
   const load = useCallback(async () => {
     if (dareId === undefined) return;
     try {
-      const [list, allowed] = await Promise.all([
+      const [list, allowed, reacted] = await Promise.all([
         getComments(dareId),
         canCommentOnDare(dareId),
+        getReactions(dareId),
       ]);
       setComments(list);
       setCanWrite(allowed);
+      setReactions(reacted);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("comments.loadFailed"));
     }
   }, [dareId, t]);
 
-  // Stay live: new and deleted comments arrive via Realtime
+  // Stay live: comments and reactions arrive via Realtime
   useEffect(() => {
     if (dareId === undefined) return;
     const channel = supabase
@@ -59,6 +72,16 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
           event: "*",
           schema: "public",
           table: "dare_comments",
+          filter: `dare_id=eq.${dareId}`,
+        },
+        () => load(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "dare_reactions",
           filter: `dare_id=eq.${dareId}`,
         },
         () => load(),
@@ -129,6 +152,42 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
     }
   }
 
+  /** The chips under a comment, or under the description (commentId null). */
+  function reactionsFor(commentId: number | null) {
+    return countReactions(
+      reactions.filter((r) => r.comment_id === commentId),
+      myId,
+    );
+  }
+
+  /** My current emoji on a comment (or the description), if any. */
+  function myReaction(commentId: number | null) {
+    return reactions.find(
+      (r) => r.comment_id === commentId && r.user_id === myId,
+    )?.emoji;
+  }
+
+  /**
+   * Tap on an emoji: set it, switch to it, or (same one again) remove it.
+   * Shows the change right away and undoes it if the database refuses.
+   */
+  async function react(commentId: number | null, emoji: ReactionEmoji) {
+    if (dareId === undefined || !myId) return;
+    const next = myReaction(commentId) === emoji ? null : emoji;
+    setReactions((current) => [
+      ...current.filter(
+        (r) => !(r.comment_id === commentId && r.user_id === myId),
+      ),
+      ...(next ? [{ comment_id: commentId, user_id: myId, emoji: next }] : []),
+    ]);
+    try {
+      await setReaction(dareId, commentId, next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("common.somethingWentWrong"));
+      await load();
+    }
+  }
+
   const visible = comments?.filter((c) => !c.deleted_at) ?? [];
 
   return {
@@ -139,6 +198,11 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
     byId: new Map((comments ?? []).map((c) => [c.id, c])),
     canWrite,
     canDelete,
+    reactionsFor,
+    myReaction,
+    react,
+    pickerFor,
+    setPickerFor,
     replyTo,
     setReplyTo,
     highlightId,

@@ -120,6 +120,13 @@ export const de = {
     hoursAgo: "{count} Std.",
     daysAgo: "{count} T.",
   },
+  reactions: {
+    add: "Reaktion hinzufügen",
+    pick: "Mit {emoji} reagieren",
+    remove: "Dein {emoji} entfernen",
+    count: "{emoji} {count}",
+    countMine: "{emoji} {count}, auch von dir",
+  },
   progress: {
     // Units only: shown as "3 Tage" or big "3" + "Tage übrig" in the ring
     days: "Tage",

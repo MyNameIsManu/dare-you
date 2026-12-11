@@ -116,6 +116,13 @@ export const en: Translations = {
     hoursAgo: "{count} h",
     daysAgo: "{count} d",
   },
+  reactions: {
+    add: "Add reaction",
+    pick: "React with {emoji}",
+    remove: "Remove your {emoji}",
+    count: "{emoji} {count}",
+    countMine: "{emoji} {count}, including yours",
+  },
   progress: {
     days: "days",
     hours: "hrs",

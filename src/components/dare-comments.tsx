@@ -27,6 +27,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
+import { ReactionBar } from "@/components/reaction-bar";
 import { glassSurface } from "@/components/glass-card";
 import { ThemedText } from "@/components/themed-text";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
@@ -238,37 +239,53 @@ function CommentItem({
           {comment.body}
         </ThemedText>
 
-        <View style={styles.actions}>
-          {state.canWrite && (
-            <Pressable
-              onPress={() => {
-                state.setReplyTo(comment);
-                onReply();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t("comments.replyTo", { name })}
-              hitSlop={8}
-            >
-              <ThemedText
-                type="smallBold"
-                themeColor={isReplyTarget ? "accentText" : "textSecondary"}
+        {/* Reactions, then Reply / Delete in the same row */}
+        <ReactionBar
+          counts={state.reactionsFor(comment.id)}
+          mine={state.myReaction(comment.id)}
+          onReact={
+            state.canWrite
+              ? (emoji) => state.react(comment.id, emoji)
+              : undefined
+          }
+          // Opening this bar closes the one on any other comment
+          pickerOpen={state.pickerFor === comment.id}
+          onPickerOpenChange={(open) =>
+            state.setPickerFor(open ? comment.id : null)
+          }
+        >
+          <View style={styles.actions}>
+            {state.canWrite && (
+              <Pressable
+                onPress={() => {
+                  state.setReplyTo(comment);
+                  onReply();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={t("comments.replyTo", { name })}
+                hitSlop={8}
               >
-                {t("comments.reply")}
-              </ThemedText>
-            </Pressable>
-          )}
-          {state.canDelete(comment) && (
-            <Pressable
-              onPress={confirmDelete}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <ThemedText type="smallBold" themeColor="textSecondary">
-                {t("comments.delete")}
-              </ThemedText>
-            </Pressable>
-          )}
-        </View>
+                <ThemedText
+                  type="smallBold"
+                  themeColor={isReplyTarget ? "accentText" : "textSecondary"}
+                >
+                  {t("comments.reply")}
+                </ThemedText>
+              </Pressable>
+            )}
+            {state.canDelete(comment) && (
+              <Pressable
+                onPress={confirmDelete}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {t("comments.delete")}
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
+        </ReactionBar>
       </View>
     </View>
   );
@@ -473,8 +490,10 @@ const styles = StyleSheet.create({
   mention: { fontWeight: 600 },
   actions: {
     flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.three,
-    marginTop: Spacing.half,
+    // A little space after the reaction chips
+    marginLeft: Spacing.one,
   },
   deleted: { fontStyle: "italic" },
   composer: {

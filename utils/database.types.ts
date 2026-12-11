@@ -103,6 +103,55 @@ export type Database = {
           },
         ]
       }
+      dare_reactions: {
+        Row: {
+          comment_id: number | null
+          created_at: string
+          dare_id: number
+          emoji: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          comment_id?: number | null
+          created_at?: string
+          dare_id: number
+          emoji: string
+          id?: never
+          user_id?: string
+        }
+        Update: {
+          comment_id?: number | null
+          created_at?: string
+          dare_id?: number
+          emoji?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dare_reactions_dare_id_comment_id_fkey"
+            columns: ["dare_id", "comment_id"]
+            isOneToOne: false
+            referencedRelation: "dare_comments"
+            referencedColumns: ["dare_id", "id"]
+          },
+          {
+            foreignKeyName: "dare_reactions_dare_id_fkey"
+            columns: ["dare_id"]
+            isOneToOne: false
+            referencedRelation: "dares"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dare_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dare_updates: {
         Row: {
           author_id: string
@@ -296,6 +345,14 @@ export type Database = {
       review_dare_proof: {
         Args: { approve: boolean; target_dare_id: number }
         Returns: string
+      }
+      set_dare_reaction: {
+        Args: {
+          new_emoji: string | null
+          target_comment_id: number | null
+          target_dare_id: number
+        }
+        Returns: undefined
       }
       send_friend_request: {
         Args: { target_username: string }
