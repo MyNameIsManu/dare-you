@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
   createContext,
@@ -337,7 +338,19 @@ function SettingsDrawer({
               </View>
             )}
           </Pressable>
-          <View style={styles.names}>
+          {/* Tap the name to see your own profile */}
+          <Pressable
+            onPress={() => {
+              const myId = session?.user.id;
+              if (!myId) return;
+              onClose();
+              router.push({ pathname: "/profile/[id]", params: { id: myId } });
+            }}
+            accessibilityRole="link"
+            accessibilityHint={t("settings.openProfile")}
+            hitSlop={6}
+            style={({ pressed }) => [styles.names, pressed && styles.pressed]}
+          >
             <ThemedText style={styles.name} numberOfLines={1}>
               {name}
             </ThemedText>
@@ -350,7 +363,7 @@ function SettingsDrawer({
                 @{username}
               </ThemedText>
             )}
-          </View>
+          </Pressable>
           <View style={styles.photoActions}>
             <Pressable
               onPress={changePhoto}

@@ -37,6 +37,7 @@ export const de = {
     themeLight: "Hell",
     themeDark: "Dunkel",
     open: "Einstellungen öffnen",
+    openProfile: "Öffnet dein Profil",
     title: "Einstellungen",
     close: "Schließen",
     language: "Sprache",

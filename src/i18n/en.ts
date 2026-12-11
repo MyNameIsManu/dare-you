@@ -35,6 +35,7 @@ export const en: Translations = {
     themeLight: "Light",
     themeDark: "Dark",
     open: "Open settings",
+    openProfile: "Opens your profile",
     title: "Settings",
     close: "Close",
     language: "Language",
