@@ -22,7 +22,6 @@ import { DateField } from "@/components/date-field";
 import { formatDate } from "@/i18n/format";
 import { BigButton } from "@/components/big-button";
 import { friendName, RecipientPicker } from "@/components/recipient-picker";
-import { TabHeader } from "@/components/tab-header";
 import { ThemedText } from "@/components/themed-text";
 import { BottomTabInset, MaxContentWidth, Spacing } from "@/constants/theme";
 import { useNow } from "@/hooks/use-now";
@@ -34,10 +33,10 @@ import {
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { GlassScreen } from "@/components/glass-screen";
-import { glassSurface } from "@/components/glass-card";
+import { GlassCard, glassSurface } from "@/components/glass-card";
 import { ChoiceChip } from "@/components/choice-chip";
 
-type Target = "me" | "you";
+type Step = 1 | 2 | 3;
 
 /** Quick deadline choices: days from today. */
 const DUE_CHIPS = [
@@ -50,7 +49,13 @@ const IDEAS = [
   "create.ideas.idea1",
   "create.ideas.idea2",
   "create.ideas.idea3",
+  "create.ideas.idea4",
+  "create.ideas.idea5",
+  "create.ideas.idea6",
 ] as const;
+/** The chips shown below the field; "Surprise me" picks from all of IDEAS. */
+const SHOWN_IDEAS = IDEAS.slice(0, 3);
+const TITLE_MAX = 80;
 
 function startOfToday() {
   const d = new Date();
@@ -86,7 +91,9 @@ export default function CreateScreen() {
   const theme = useTheme();
   const { t } = useI18n();
   const bubble = useBubbleColors();
-  const [target, setTarget] = useState<Target>("you");
+  const [step, setStep] = useState<Step>(1);
+  const [query, setQuery] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
   const [friend, setFriend] = useState<PublicProfile | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -108,8 +115,8 @@ export default function CreateScreen() {
     getProfile(friendId)
       .then((profile) => {
         if (cancelled || !profile) return;
-        setTarget("you");
         setFriend(profile);
+        setStep(2);
       })
       .catch(() => {})
       .finally(() => {
@@ -130,32 +137,54 @@ export default function CreateScreen() {
   // Check again whenever the tab comes into view
   useFocusEffect(loadLimit);
 
-  const isForMe = target === "me";
-  const isLimited =
-    !isForMe && nextAllowedAt !== null && nextAllowedAt.getTime() > now;
-  const hasAssignee = isForMe || friend !== null;
-  const isValid =
-    !isLimited &&
-    hasAssignee &&
-    // The description is optional
-    title.trim().length > 0;
-  const canSubmit = isValid && !saving;
-  const submitHint = isLimited
+  const isLimited = nextAllowedAt !== null && nextAllowedAt.getTime() > now;
+  const hasTitle = title.trim().length > 0;
+  // The description is optional
+  const canContinue =
+    step === 1 ? friend !== null && !isLimited : step === 2 ? hasTitle : true;
+  const canSubmit = !isLimited && friend !== null && hasTitle && !saving;
+  const disabled = step === 3 ? !canSubmit : !canContinue;
+  const hint = isLimited
     ? t("create.dailyLimit", { time: formatNextDareTime(nextAllowedAt) })
-    : !hasAssignee
-      ? t("create.pickFriend")
-      : t("create.needTitle");
+    : step === 1
+      ? friend
+        ? t("create.step", { n: 1 })
+        : t("create.pickFriend")
+      : step === 2
+        ? hasTitle
+          ? t("create.step", { n: 2 })
+          : t("create.needTitle")
+        : t("create.dailyHint");
 
+  const name = friend ? friendName(friend) : "";
   const submitLabel = saving
     ? t("create.saving")
-    : isForMe
-      ? t("create.sendSelf")
-      : friend
-        ? t("create.sendTo", { name: friendName(friend) })
-        : t("create.submit");
+    : step === 3
+      ? t("create.sendTo", { name })
+      : t("create.next");
+
+  function goBack() {
+    if (step === 1) {
+      router.navigate("/");
+    } else {
+      setStep((step - 1) as Step);
+    }
+  }
+
+  function surprise() {
+    setTitle(t(IDEAS[Math.floor(Math.random() * IDEAS.length)]));
+  }
+
+  function handlePrimary() {
+    if (step < 3) {
+      if (canContinue) setStep((step + 1) as Step);
+      return;
+    }
+    handleSubmit();
+  }
 
   async function handleSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || !friend) return;
     setSaving(true);
     setError(null);
     try {
@@ -163,8 +192,8 @@ export default function CreateScreen() {
         title,
         description,
         dueDate,
-        // Omitted = dare yourself. A friend's dare starts as "pending".
-        assigneeId: isForMe ? undefined : friend?.id,
+        // A friend's dare starts as "pending"
+        assigneeId: friend?.id,
       });
       // Clear the form for the next dare
       setFriend(null);
@@ -172,6 +201,9 @@ export default function CreateScreen() {
       setDescription("");
       setDueDate(addDays(startOfToday(), 1));
       setCustomDate(false);
+      setShowDetails(false);
+      setQuery("");
+      setStep(1);
       // Switch to the Dares tab and let it highlight the new dare
       router.navigate({
         pathname: "/",
@@ -208,148 +240,316 @@ export default function CreateScreen() {
         contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}
       >
         <View style={styles.container}>
-          <TabHeader title={t("create.newDare")} />
-
-          <View style={styles.section}>
-            <ThemedText type="smallBold" style={styles.sectionTitle}>
-              {t("create.whoFor")}
-            </ThemedText>
-            <RecipientPicker
-              forMe={isForMe}
-              value={friend}
-              onSelectMe={() => {
-                setTarget("me");
-                setFriend(null);
-              }}
-              onSelectFriend={(f) => {
-                setTarget("you");
-                setFriend(f);
-              }}
-            />
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                step === 1 ? t("settings.close") : t("screens.back")
+              }
+              onPress={goBack}
+              style={({ pressed }) => [
+                styles.roundButton,
+                glassSurface(theme),
+                pressed && styles.pressed,
+              ]}
+            >
+              <SymbolView
+                name={
+                  step === 1
+                    ? { ios: "xmark", android: "close", web: "close" }
+                    : {
+                        ios: "chevron.left",
+                        android: "arrow_back",
+                        web: "arrow_back",
+                      }
+                }
+                size={18}
+                tintColor={theme.text}
+              />
+            </Pressable>
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel={t("create.step", { n: step })}
+              style={styles.progress}
+            >
+              {[1, 2, 3].map((n) => (
+                <View
+                  key={n}
+                  style={[
+                    styles.segment,
+                    {
+                      backgroundColor:
+                        n <= step ? theme.accent : theme.backgroundSelected,
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+            <View style={styles.roundButton} />
           </View>
 
-          <View style={styles.section}>
-            <ThemedText type="smallBold" style={styles.sectionTitle}>
-              {t("create.challenge")}
-            </ThemedText>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder={t("create.titlePlaceholder")}
-              placeholderTextColor={theme.textSecondary}
-              maxLength={120}
-              multiline
-              autoCapitalize="sentences"
-              returnKeyType="done"
-              submitBehavior="blurAndSubmit"
-              accessibilityLabel={t("create.titlePlaceholder")}
-              style={[
-                styles.titleInput,
-                glassSurface(theme),
-                { color: theme.text, borderColor: theme.text },
-              ]}
-            />
-            <View style={styles.chips}>
-              {IDEAS.map((key) => (
+          {step === 1 && (
+            <>
+              <ThemedText type="title" accessibilityRole="header">
+                {t("create.whoTitle")}
+              </ThemedText>
+              <View style={[styles.search, glassSurface(theme)]}>
+                <SymbolView
+                  name={{
+                    ios: "magnifyingglass",
+                    android: "search",
+                    web: "search",
+                  }}
+                  size={18}
+                  tintColor={theme.textSecondary}
+                />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t("friendPicker.search")}
+                  placeholderTextColor={theme.textSecondary}
+                  accessibilityLabel={t("friendPicker.searchLabel")}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[styles.searchInput, { color: theme.text }]}
+                />
+              </View>
+              <RecipientPicker
+                value={friend}
+                query={query}
+                onSelect={setFriend}
+              />
+            </>
+          )}
+
+          {step === 2 && (
+            <>
+              <ThemedText type="title" accessibilityRole="header">
+                {t("create.whatTitle", { name })}
+              </ThemedText>
+              <View>
+                <TextInput
+                  value={title}
+                  onChangeText={setTitle}
+                  placeholder={t("create.titlePlaceholder")}
+                  placeholderTextColor={theme.textSecondary}
+                  maxLength={TITLE_MAX}
+                  multiline
+                  autoFocus
+                  autoCapitalize="sentences"
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  accessibilityLabel={t("create.challenge")}
+                  style={[
+                    styles.titleInput,
+                    glassSurface(theme),
+                    { color: theme.text, borderColor: theme.text },
+                  ]}
+                />
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  style={styles.counter}
+                >
+                  {title.length}/{TITLE_MAX}
+                </ThemedText>
+              </View>
+              <View style={styles.block}>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {t("create.ideasTitle")}
+                </ThemedText>
+                <View style={styles.chips}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={surprise}
+                    style={({ pressed }) => [
+                      styles.ideaChip,
+                      glassSurface(theme),
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <SymbolView
+                      name={{
+                        ios: "dice",
+                        android: "casino",
+                        web: "casino",
+                      }}
+                      size={16}
+                      tintColor={theme.text}
+                    />
+                    <ThemedText type="smallBold">
+                      {t("create.surprise")}
+                    </ThemedText>
+                  </Pressable>
+                  {SHOWN_IDEAS.map((key) => (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      onPress={() => setTitle(t(key))}
+                      style={({ pressed }) => [
+                        styles.ideaChip,
+                        glassSurface(theme),
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <ThemedText type="smallBold">{t(key)}</ThemedText>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
+              <ThemedText type="title" accessibilityRole="header">
+                {t("create.untilWhen")}
+              </ThemedText>
+              <View style={styles.block}>
+                <View accessibilityRole="radiogroup" style={styles.chips}>
+                  {DUE_CHIPS.map((chip) => (
+                    <ChoiceChip
+                      key={chip.days}
+                      label={t(chip.label)}
+                      selected={
+                        !customDate &&
+                        dueDate.toDateString() ===
+                          addDays(today, chip.days).toDateString()
+                      }
+                      onPress={() => {
+                        setCustomDate(false);
+                        setDueDate(addDays(today, chip.days));
+                      }}
+                    />
+                  ))}
+                  <ChoiceChip
+                    dashed
+                    label={t("create.pickDate")}
+                    selected={customDate}
+                    onPress={() => setCustomDate(true)}
+                  />
+                </View>
+                {customDate && (
+                  <View style={styles.dateRow}>
+                    <DateField
+                      value={dueDate}
+                      onChange={setDueDate}
+                      minimumDate={today}
+                      accessibilityLabel={t("create.dueDate")}
+                    />
+                  </View>
+                )}
+                <View style={[styles.infoBox, glassSurface(theme)]}>
+                  <SymbolView
+                    name={{
+                      ios: "clock",
+                      android: "schedule",
+                      web: "schedule",
+                    }}
+                    size={18}
+                    tintColor={theme.text}
+                  />
+                  <ThemedText
+                    type="small"
+                    themeColor="textSecondary"
+                    style={styles.infoText}
+                  >
+                    {t("create.dueOnFriend", {
+                      date: formatDate(dueDate),
+                      name,
+                    })}
+                  </ThemedText>
+                </View>
+              </View>
+
+              <View style={styles.block}>
                 <Pressable
-                  key={key}
                   accessibilityRole="button"
-                  onPress={() => setTitle(t(key))}
+                  accessibilityState={{ expanded: showDetails }}
+                  onPress={() => setShowDetails((v) => !v)}
                   style={({ pressed }) => [
-                    styles.ideaChip,
+                    styles.detailsRow,
                     glassSurface(theme),
                     pressed && styles.pressed,
                   ]}
                 >
-                  <ThemedText type="smallBold">{t(key)}</ThemedText>
+                  <SymbolView
+                    name={{ ios: "plus", android: "add", web: "add" }}
+                    size={18}
+                    tintColor={theme.text}
+                  />
+                  <ThemedText type="smallBold" style={styles.detailsLabel}>
+                    {t("create.addDetails")}{" "}
+                    <ThemedText type="small" themeColor="textSecondary">
+                      · {t("create.optional")}
+                    </ThemedText>
+                  </ThemedText>
+                  <SymbolView
+                    name={
+                      showDetails
+                        ? {
+                            ios: "chevron.up",
+                            android: "expand_less",
+                            web: "expand_less",
+                          }
+                        : {
+                            ios: "chevron.down",
+                            android: "expand_more",
+                            web: "expand_more",
+                          }
+                    }
+                    size={16}
+                    tintColor={theme.textSecondary}
+                  />
                 </Pressable>
-              ))}
-            </View>
-            <ChatBubble>
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                placeholder={t("create.descriptionPlaceholder")}
-                placeholderTextColor={bubble.meta}
-                multiline
-                textAlignVertical="top"
-                autoCapitalize="sentences"
-                returnKeyType="done"
-                submitBehavior="blurAndSubmit"
-                accessibilityLabel={t("create.descriptionLabel")}
-                style={[styles.descriptionInput, { color: bubble.text }]}
-              />
-            </ChatBubble>
-          </View>
-
-          <View style={styles.section}>
-            <ThemedText type="smallBold" style={styles.sectionTitle}>
-              {t("create.untilWhen")}
-            </ThemedText>
-            <View accessibilityRole="radiogroup" style={styles.chips}>
-              {DUE_CHIPS.map((chip) => (
-                <ChoiceChip
-                  key={chip.days}
-                  label={t(chip.label)}
-                  selected={
-                    !customDate &&
-                    dueDate.toDateString() ===
-                      addDays(today, chip.days).toDateString()
-                  }
-                  onPress={() => {
-                    setCustomDate(false);
-                    setDueDate(addDays(today, chip.days));
-                  }}
-                />
-              ))}
-              <ChoiceChip
-                dashed
-                label={t("create.pickDate")}
-                selected={customDate}
-                onPress={() => setCustomDate(true)}
-              />
-            </View>
-            {customDate && (
-              <View style={styles.dateRow}>
-                <DateField
-                  value={dueDate}
-                  onChange={setDueDate}
-                  minimumDate={today}
-                  accessibilityLabel={t("create.dueDate")}
-                />
+                {showDetails && (
+                  <ChatBubble>
+                    <TextInput
+                      value={description}
+                      onChangeText={setDescription}
+                      placeholder={t("create.descriptionPlaceholder")}
+                      placeholderTextColor={bubble.meta}
+                      multiline
+                      textAlignVertical="top"
+                      autoCapitalize="sentences"
+                      returnKeyType="done"
+                      submitBehavior="blurAndSubmit"
+                      accessibilityLabel={t("create.descriptionLabel")}
+                      style={[styles.descriptionInput, { color: bubble.text }]}
+                    />
+                  </ChatBubble>
+                )}
               </View>
-            )}
-            <View style={[styles.infoBox, glassSurface(theme)]}>
-              <SymbolView
-                name={{ ios: "clock", android: "schedule", web: "schedule" }}
-                size={18}
-                tintColor={theme.text}
-              />
-              <ThemedText
-                type="small"
-                themeColor="textSecondary"
-                style={styles.infoText}
-              >
-                {isForMe || !friend
-                  ? t("create.dueOn", { date: formatDate(dueDate) })
-                  : t("create.dueOnFriend", {
-                      date: formatDate(dueDate),
-                      name: friendName(friend),
-                    })}
-              </ThemedText>
-            </View>
-          </View>
+
+              <View style={styles.block}>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {t("create.previewTitle", { name })}
+                </ThemedText>
+                <GlassCard style={styles.preview}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t("create.previewFrom")}
+                  </ThemedText>
+                  <ThemedText type="smallBold" style={styles.previewTitle}>
+                    {title.trim()}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t("create.previewDue", { date: formatDate(dueDate) })}
+                  </ThemedText>
+                </GlassCard>
+              </View>
+            </>
+          )}
         </View>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: footerBottom }]}>
-        {!canSubmit && !saving && (
+        {!saving && (
           <ThemedText
             type="small"
             themeColor="textSecondary"
             style={styles.hint}
           >
-            {submitHint}
+            {hint}
           </ThemedText>
         )}
         {error && (
@@ -361,8 +561,8 @@ export default function CreateScreen() {
           <BigButton
             label={submitLabel}
             busy={saving}
-            disabled={!canSubmit}
-            onPress={handleSubmit}
+            disabled={disabled}
+            onPress={handlePrimary}
           />
         </View>
       </View>
@@ -383,15 +583,50 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: Math.min(560, MaxContentWidth),
     flexGrow: 1,
-    gap: Spacing.five,
+    gap: Spacing.four,
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.four,
   },
-  section: { gap: Spacing.three },
-  sectionTitle: { fontSize: 18, lineHeight: 22 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  roundButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progress: { flexDirection: "row", gap: 6, width: 120 },
+  segment: { flex: 1, height: 5, borderRadius: 3 },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    height: 52,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 26,
+  },
+  searchInput: { flex: 1, fontSize: 16, height: "100%" },
+  block: { gap: Spacing.three },
+  counter: { position: "absolute", right: Spacing.three, bottom: Spacing.two },
+  detailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    height: 52,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 26,
+  },
+  detailsLabel: { flex: 1 },
+  preview: { gap: Spacing.one },
+  previewTitle: { fontSize: 18, lineHeight: 24 },
   titleInput: {
-    minHeight: 72,
-    paddingVertical: Spacing.three,
+    minHeight: 96,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.five,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.four,
     borderWidth: 2,
@@ -406,7 +641,9 @@ const styles = StyleSheet.create({
   },
   ideaChip: {
     minHeight: 40,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.four,
   },
