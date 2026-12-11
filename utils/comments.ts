@@ -99,20 +99,23 @@ export async function canCommentOnDare(dareId: number) {
   return data;
 }
 
+/** Post a comment (or a reply). Returns the new comment's id. */
 export async function addComment(
   dareId: number,
   text: string,
   parentId?: number | null,
-) {
+): Promise<number | undefined> {
   const body = cleanCommentText(text).trim();
-  if (!body) return;
+  if (!body) return undefined;
   if (body.length > COMMENT_MAX_LENGTH) {
     throw new Error(t("comments.tooLong", { max: COMMENT_MAX_LENGTH }));
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("dare_comments")
-    .insert({ dare_id: dareId, parent_id: parentId ?? null, body });
+    .insert({ dare_id: dareId, parent_id: parentId ?? null, body })
+    .select("id")
+    .single();
 
   if (error?.message === "comment_rate_limit") {
     const next = error.hint ? new Date(error.hint) : null;
@@ -130,6 +133,7 @@ export async function addComment(
   // Row Level Security refused: not (or no longer) allowed to write here
   if (error?.code === "42501") throw new Error(t("comments.notAllowed"));
   if (error) throw toError(error);
+  return data.id;
 }
 
 /** Delete a comment (author, dare creator, dare recipient or admin). */

@@ -15,6 +15,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/i18n";
 
+/** How long a just-sent comment stays highlighted */
+const HIGHLIGHT_MS = 2000;
+
 /**
  * Everything the comment section and the input bar of a dare share:
  * the comments (live), who may write and delete, and the reply target.
@@ -26,6 +29,8 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
   const [canWrite, setCanWrite] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [replyTo, setReplyTo] = useState<DareComment | null>(null);
+  // The comment I just sent glows briefly
+  const [highlightId, setHighlightId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -100,9 +105,16 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
   async function send(text: string) {
     if (dareId === undefined) return;
     setError(null);
-    await addComment(dareId, text, replyTo?.id);
+    const id = await addComment(dareId, text, replyTo?.id);
     setReplyTo(null);
     await load();
+    if (id !== undefined) {
+      setHighlightId(id);
+      setTimeout(() => {
+        setHighlightId((current) => (current === id ? null : current));
+      }, HIGHLIGHT_MS);
+    }
+    return id;
   }
 
   async function remove(comment: DareComment) {
@@ -129,6 +141,7 @@ export function useDareComments(dare: Dare | null | undefined, myId?: string) {
     canDelete,
     replyTo,
     setReplyTo,
+    highlightId,
     send,
     remove,
     error,

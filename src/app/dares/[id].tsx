@@ -11,12 +11,10 @@ import { useDares } from "@/../utils/dares-context";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -66,7 +64,7 @@ export default function DareDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const comments = useDareComments(dare, myId);
   const composerRef = useComposerRef();
-  const headerHeight = useHeaderHeight();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const load = useCallback(async () => {
     try {
@@ -179,13 +177,10 @@ export default function DareDetailScreen() {
     <GlassScreen>
       <Stack.Screen options={{ title: dare.title }} />
 
-      {/* Keeps the comment input above the keyboard */}
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={headerHeight}
-      >
+      {/* Scrolling content on top, the comment input bar below it */}
+      <View style={styles.flex}>
         <ScrollView
+          ref={scrollRef}
           style={styles.flex}
           contentContainerStyle={styles.content}
           contentInsetAdjustmentBehavior="automatic"
@@ -356,9 +351,22 @@ export default function DareDetailScreen() {
         </ScrollView>
 
         {comments.canWrite && (
-          <CommentComposer state={comments} inputRef={composerRef} />
+          <CommentComposer
+            state={comments}
+            inputRef={composerRef}
+            onSent={(wasReply) => {
+              // A new top-level comment is at the very end: bring it into view
+              // once the keyboard is gone (a reply sits where you tapped "Reply")
+              if (!wasReply) {
+                setTimeout(
+                  () => scrollRef.current?.scrollToEnd({ animated: true }),
+                  300,
+                );
+              }
+            }}
+          />
         )}
-      </KeyboardAvoidingView>
+      </View>
     </GlassScreen>
   );
 }

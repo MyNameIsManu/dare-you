@@ -6,16 +6,24 @@ import {
 } from "@/../utils/comments";
 import { personName, type Dare } from "@/../utils/dares";
 import { SymbolView } from "expo-symbols";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   Platform,
   Pressable,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
@@ -23,6 +31,7 @@ import { glassSurface } from "@/components/glass-card";
 import { ThemedText } from "@/components/themed-text";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 import type { DareCommentsState } from "@/hooks/use-dare-comments";
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { useNow } from "@/hooks/use-now";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
@@ -154,8 +163,23 @@ function CommentItem({
   replyingTo?: DareComment;
 }) {
   const { t } = useI18n();
+  const theme = useTheme();
   const now = useNow();
   const name = personName(comment.author);
+  const highlighted = state.highlightId === comment.id;
+
+  // Just sent: fade a soft accent background in, hold, fade out
+  const glow = useSharedValue(0);
+  useEffect(() => {
+    if (!highlighted) return;
+    glow.set(
+      withSequence(
+        withTiming(1, { duration: 250 }),
+        withDelay(1000, withTiming(0, { duration: 750 })),
+      ),
+    );
+  }, [highlighted, glow]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.get() }));
 
   if (comment.deleted_at) {
     return (
@@ -191,6 +215,10 @@ function CommentItem({
 
   return (
     <View style={styles.row}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.glow, { backgroundColor: theme.accentSoft }, glowStyle]}
+      />
       <Avatar name={name} url={comment.author?.avatar_url} size={size} />
       <View style={styles.bubble}>
         <View style={styles.meta}>
@@ -253,13 +281,22 @@ function CommentItem({
 export function CommentComposer({
   state,
   inputRef,
+  onSent,
 }: {
   state: DareCommentsState;
   inputRef: React.RefObject<React.ComponentRef<typeof TextInput> | null>;
+  /** A comment was posted; `wasReply` = it went into an existing thread */
+  onSent?: (wasReply: boolean) => void;
 }) {
   const theme = useTheme();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  // Sit right on the keyboard when it's open, above the home indicator when not
+  const restingBottom = Math.max(insets.bottom, Spacing.two);
+  const bottomStyle = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(keyboard.get() + Spacing.two, restingBottom),
+  }));
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -269,9 +306,12 @@ export function CommentComposer({
     if (!canSend) return;
     setSending(true);
     setError(null);
+    const wasReply = state.replyTo !== null;
     try {
       await state.send(text);
       setText("");
+      Keyboard.dismiss();
+      onSent?.(wasReply);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("common.somethingWentWrong"));
     } finally {
@@ -282,14 +322,14 @@ export function CommentComposer({
   const replyName = state.replyTo ? personName(state.replyTo.author) : null;
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.composer,
         {
-          paddingBottom: Math.max(insets.bottom, Spacing.two),
           borderTopColor: theme.backgroundSelected,
           backgroundColor: theme.background,
         },
+        bottomStyle,
       ]}
     >
       <View style={styles.composerInner}>
@@ -381,7 +421,7 @@ export function CommentComposer({
           </ThemedText>
         )}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -413,6 +453,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: Spacing.two,
+  },
+  // Highlight behind a just-sent comment, a little larger than the row
+  glow: {
+    position: "absolute",
+    top: -Spacing.one,
+    bottom: -Spacing.one,
+    left: -Spacing.two,
+    right: -Spacing.two,
+    borderRadius: Spacing.three,
   },
   bubble: { flex: 1, gap: Spacing.half },
   meta: {
