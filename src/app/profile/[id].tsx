@@ -81,6 +81,15 @@ export default function ProfileScreen() {
               </ThemedText>
             )}
 
+            {/* Placeholder until profiles show more (e.g. public dares) */}
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              style={[styles.center, styles.construction]}
+            >
+              {t("profile.underConstruction")}
+            </ThemedText>
+
             <FriendshipActions profile={profile} />
           </View>
         )}
@@ -113,5 +122,8 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: "center",
+  },
+  construction: {
+    marginVertical: Spacing.three,
   },
 });
