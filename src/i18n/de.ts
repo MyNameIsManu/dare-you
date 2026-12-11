@@ -144,7 +144,6 @@ export const de = {
     pendingTitle: "Wartende Dares",
     submittedTitle: "Eingereicht",
     toReviewDaresTitle: "Zu prüfende Dares",
-    doneToggle: "Erledigt · {count}",
     loadFailed: "Dares konnten nicht geladen werden",
     invitationsTitle: "Herausforderungen an dich",
     toReviewTitle: "Zu prüfen",

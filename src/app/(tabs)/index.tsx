@@ -63,21 +63,65 @@ function confirm(
   ]);
 }
 
-/** A section title with an optional count badge. */
-function SectionTitle({ title, count }: { title: string; count?: number }) {
+type SectionKey =
+  "open" | "invitations" | "submitted" | "review" | "sent" | "done";
+
+/**
+ * A collapsible group of dares: a glass row with title, count and chevron.
+ * `attention` shows the count as a badge (something waits for me).
+ */
+function DareSection({
+  title,
+  count,
+  attention = false,
+  expanded,
+  onToggle,
+  children,
+}: {
+  title: string;
+  count: number;
+  attention?: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   const theme = useTheme();
   return (
-    <View style={styles.sectionHeader}>
-      <ThemedText type="subtitle" style={styles.sectionTitle}>
-        {title}
-      </ThemedText>
-      {!!count && (
-        <View style={[styles.countBadge, { backgroundColor: theme.text }]}>
-          <ThemedText type="smallBold" style={{ color: theme.background }}>
-            {count}
+    <View style={styles.sectionBody}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={`${title}, ${count}`}
+        onPress={onToggle}
+        style={({ pressed }) => [
+          styles.sectionRow,
+          glassSurface(theme),
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={styles.sectionHeader}>
+          <ThemedText style={styles.sectionTitle}>
+            {attention ? title : `${title} · ${count}`}
           </ThemedText>
+          {attention && (
+            <View style={[styles.countBadge, { backgroundColor: theme.text }]}>
+              <ThemedText type="smallBold" style={{ color: theme.background }}>
+                {count}
+              </ThemedText>
+            </View>
+          )}
         </View>
-      )}
+        <SymbolView
+          name={{
+            ios: expanded ? "chevron.up" : "chevron.down",
+            android: expanded ? "expand_less" : "expand_more",
+            web: expanded ? "expand_less" : "expand_more",
+          }}
+          size={16}
+          tintColor={theme.textSecondary}
+        />
+      </Pressable>
+      {expanded && children}
     </View>
   );
 }
@@ -92,7 +136,6 @@ export default function DareScreen() {
   };
   const { t } = useI18n(); // re-renders on language change; use this t (the compiler caches the global one)
   const now = useNow();
-  const theme = useTheme();
   const isPhoneWeb = useIsPhoneWeb();
   const phoneWebPadding = usePhoneWebPadding();
   const headerTop = useTabHeaderTop();
@@ -159,6 +202,8 @@ export default function DareScreen() {
   async function accept(dare: Dare) {
     if (await run(dare, () => respondToDare(dare.id, true))) {
       setAcceptedId(dare.id);
+      // The accepted dare moves to "Offene Dares": show it there
+      setOpenSection("open");
       setTimeout(() => setAcceptedId(null), HIGHLIGHT_MS);
     }
   }
@@ -201,7 +246,11 @@ export default function DareScreen() {
 
   // Every dare lives in exactly one place: "for me" (I do it) or "from me" (I dared someone)
   const [tab, setTab] = useState<Tab>("mine");
-  const [showDone, setShowDone] = useState(false);
+  // Only one section is open at a time. undefined = not chosen yet: then the
+  // most relevant one is open (see defaultSection)
+  const [openSection, setOpenSection] = useState<SectionKey | null>();
+  // The "just created" dare we already jumped to (so we only do it once)
+  const [shownHighlight, setShownHighlight] = useState<number | null>(null);
   const isMine = (d: Dare) => d.assignee_id === myId;
   const openMine = (dares?.open ?? []).filter(
     (d) => isMine(d) && d.status === "open",
@@ -238,44 +287,73 @@ export default function DareScreen() {
     },
   });
 
-  /** "Erledigt · n": tap to show or hide the finished dares. */
+  // Open first: what waits for me, otherwise the running dares
+  const defaultSection: SectionKey | null =
+    tab === "mine"
+      ? invitations.length > 0
+        ? "invitations"
+        : openMine.length > 0
+          ? "open"
+          : submittedMine.length > 0
+            ? "submitted"
+            : null
+      : toReview.length > 0
+        ? "review"
+        : openTheirs.length > 0
+          ? "open"
+          : pendingSent.length > 0
+            ? "sent"
+            : null;
+  const expandedSection =
+    openSection === undefined ? defaultSection : openSection;
+
+  /** Open a section (and close the others), or close it if it's open. */
+  function toggleSection(key: SectionKey) {
+    setOpenSection(expandedSection === key ? null : key);
+  }
+
+  function changeTab(next: Tab) {
+    setTab(next);
+    setOpenSection(undefined);
+  }
+
+  // Just created (?highlight=<id>): switch to its tab and open its section,
+  // once. Set during render (not in an effect) so it shows without a flicker.
+  const highlightPlace: { tab: Tab; section: SectionKey } | null =
+    highlightId === null
+      ? null
+      : pendingSent.some((d) => d.id === highlightId)
+        ? { tab: "theirs", section: "sent" }
+        : openMine.some((d) => d.id === highlightId)
+          ? { tab: "mine", section: "open" }
+          : openTheirs.some((d) => d.id === highlightId)
+            ? { tab: "theirs", section: "open" }
+            : null;
+  if (highlightPlace && shownHighlight !== highlightId) {
+    setShownHighlight(highlightId);
+    setTab(highlightPlace.tab);
+    setOpenSection(highlightPlace.section);
+  }
+
+  /** Finished dares (closed until opened). */
   const doneSection = (list: Dare[]) =>
     list.length > 0 && (
-      <View style={styles.sectionBody}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showDone }}
-          onPress={() => setShowDone((v) => !v)}
-          style={({ pressed }) => [
-            styles.doneRow,
-            glassSurface(theme),
-            pressed && styles.pressed,
-          ]}
-        >
-          <ThemedText type="smallBold">
-            {t("dares.doneToggle", { count: list.length })}
-          </ThemedText>
-          <SymbolView
-            name={{
-              ios: showDone ? "chevron.up" : "chevron.down",
-              android: showDone ? "expand_less" : "expand_more",
-              web: showDone ? "expand_less" : "expand_more",
-            }}
-            size={16}
-            tintColor={theme.textSecondary}
+      <DareSection
+        title={t("dares.doneTitle")}
+        count={list.length}
+        expanded={expandedSection === "done"}
+        onToggle={() => toggleSection("done")}
+      >
+        {list.map((dare) => (
+          <DareCard
+            key={dare.id}
+            dare={dare}
+            subtitle={otherPerson(dare)}
+            person={otherProfile(dare)}
+            onPress={() => openDare(dare)}
           />
-        </Pressable>
-        {showDone &&
-          list.map((dare) => (
-            <DareCard
-              key={dare.id}
-              dare={dare}
-              subtitle={otherPerson(dare)}
-              person={otherProfile(dare)}
-              onPress={() => openDare(dare)}
-            />
-          ))}
-      </View>
+        ))}
+      </DareSection>
     );
 
   const nothingHere =
@@ -306,7 +384,7 @@ export default function DareScreen() {
 
           <DaresTabs
             value={tab}
-            onChange={setTab}
+            onChange={changeTab}
             options={[
               {
                 value: "mine",
@@ -336,122 +414,126 @@ export default function DareScreen() {
           ) : tab === "mine" ? (
             <>
               {openMine.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle title={t("dares.openTitle")} />
-                  <View style={styles.sectionBody}>
-                    {/* The dare with the closest deadline, big */}
-                    {next && (
-                      <Pressable
-                        onPress={() => openDare(next)}
-                        style={({ pressed }) => pressed && styles.pressed}
+                <DareSection
+                  title={t("dares.openTitle")}
+                  count={openMine.length}
+                  expanded={expandedSection === "open"}
+                  onToggle={() => toggleSection("open")}
+                >
+                  {/* The dare with the closest deadline, big */}
+                  {next && (
+                    <Pressable
+                      onPress={() => openDare(next)}
+                      style={({ pressed }) => pressed && styles.pressed}
+                    >
+                      <GlassCard
+                        radius={Spacing.five}
+                        padding={Spacing.four}
+                        style={styles.hero}
                       >
-                        <GlassCard
-                          radius={Spacing.five}
-                          padding={Spacing.four}
-                          style={styles.hero}
-                        >
-                          <ThemedText type="small" themeColor="textSecondary">
-                            {t("dareInfo.nextDue")}
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {t("dareInfo.nextDue")}
+                        </ThemedText>
+                        <DeadlineRing progress={dareProgress(next, now)} />
+                        <View style={styles.heroText}>
+                          <ThemedText
+                            type="default"
+                            style={[styles.center, styles.heroTitle]}
+                            numberOfLines={2}
+                          >
+                            {next.title}
                           </ThemedText>
-                          <DeadlineRing progress={dareProgress(next, now)} />
-                          <View style={styles.heroText}>
-                            <ThemedText
-                              type="default"
-                              style={[styles.center, styles.heroTitle]}
-                              numberOfLines={2}
-                            >
-                              {next.title}
-                            </ThemedText>
-                            <ThemedText
-                              type="small"
-                              themeColor="textSecondary"
-                              style={styles.center}
-                            >
-                              {next.creator_id === myId
-                                ? t("dareInfo.ownDare")
-                                : t("dareInfo.fromPerson", {
-                                    name: personName(next.creator),
-                                  })}
-                              {" · "}
-                              {t("dareInfo.timePassed", {
-                                percent: Math.round(
-                                  dareProgress(next, now).elapsed * 100,
-                                ),
-                              })}
-                            </ThemedText>
-                          </View>
-                        </GlassCard>
-                      </Pressable>
-                    )}
-                    {otherOpenMine.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={otherPerson(dare)}
-                        person={otherProfile(dare)}
-                        highlight={
-                          dare.id === highlightId || dare.id === acceptedId
-                        }
-                        onPress={() => openDare(dare)}
-                      />
-                    ))}
-                  </View>
-                </View>
+                          <ThemedText
+                            type="small"
+                            themeColor="textSecondary"
+                            style={styles.center}
+                          >
+                            {next.creator_id === myId
+                              ? t("dareInfo.ownDare")
+                              : t("dareInfo.fromPerson", {
+                                  name: personName(next.creator),
+                                })}
+                            {" · "}
+                            {t("dareInfo.timePassed", {
+                              percent: Math.round(
+                                dareProgress(next, now).elapsed * 100,
+                              ),
+                            })}
+                          </ThemedText>
+                        </View>
+                      </GlassCard>
+                    </Pressable>
+                  )}
+                  {otherOpenMine.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={otherPerson(dare)}
+                      person={otherProfile(dare)}
+                      highlight={
+                        dare.id === highlightId || dare.id === acceptedId
+                      }
+                      onPress={() => openDare(dare)}
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {invitations.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle
-                    title={t("dares.pendingTitle")}
-                    count={invitations.length}
-                  />
-                  <View style={styles.sectionBody}>
-                    {invitations.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={t("common.from", {
-                          name: personName(dare.creator),
-                        })}
-                        person={dare.creator}
-                        onPress={() => openDare(dare)}
-                        actions={
-                          <>
-                            <ActionButton
-                              label={t("common.decline")}
-                              variant="secondary"
-                              disabled={isBusy(dare) || isLocked(dare)}
-                              onPress={() => decline(dare)}
-                            />
-                            <ActionButton
-                              label={t("common.accept")}
-                              busy={isBusy(dare)}
-                              disabled={isLocked(dare)}
-                              onPress={() => accept(dare)}
-                            />
-                          </>
-                        }
-                      />
-                    ))}
-                  </View>
-                </View>
+                <DareSection
+                  title={t("dares.pendingTitle")}
+                  count={invitations.length}
+                  attention
+                  expanded={expandedSection === "invitations"}
+                  onToggle={() => toggleSection("invitations")}
+                >
+                  {invitations.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={t("common.from", {
+                        name: personName(dare.creator),
+                      })}
+                      person={dare.creator}
+                      onPress={() => openDare(dare)}
+                      actions={
+                        <>
+                          <ActionButton
+                            label={t("common.decline")}
+                            variant="secondary"
+                            disabled={isBusy(dare) || isLocked(dare)}
+                            onPress={() => decline(dare)}
+                          />
+                          <ActionButton
+                            label={t("common.accept")}
+                            busy={isBusy(dare)}
+                            disabled={isLocked(dare)}
+                            onPress={() => accept(dare)}
+                          />
+                        </>
+                      }
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {submittedMine.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle title={t("dares.submittedTitle")} />
-                  <View style={styles.sectionBody}>
-                    {submittedMine.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={otherPerson(dare)}
-                        person={otherProfile(dare)}
-                        onPress={() => openDare(dare)}
-                      />
-                    ))}
-                  </View>
-                </View>
+                <DareSection
+                  title={t("dares.submittedTitle")}
+                  count={submittedMine.length}
+                  expanded={expandedSection === "submitted"}
+                  onToggle={() => toggleSection("submitted")}
+                >
+                  {submittedMine.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={otherPerson(dare)}
+                      person={otherProfile(dare)}
+                      onPress={() => openDare(dare)}
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {doneSection(doneMine)}
@@ -459,77 +541,81 @@ export default function DareScreen() {
           ) : (
             <>
               {openTheirs.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle title={t("dares.openTitle")} />
-                  <View style={styles.sectionBody}>
-                    {openTheirs.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={otherPerson(dare)}
-                        person={otherProfile(dare)}
-                        onPress={() => openDare(dare)}
-                      />
-                    ))}
-                  </View>
-                </View>
+                <DareSection
+                  title={t("dares.openTitle")}
+                  count={openTheirs.length}
+                  expanded={expandedSection === "open"}
+                  onToggle={() => toggleSection("open")}
+                >
+                  {openTheirs.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={otherPerson(dare)}
+                      person={otherProfile(dare)}
+                      onPress={() => openDare(dare)}
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {toReview.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle
-                    title={t("dares.toReviewDaresTitle")}
-                    count={toReview.length}
-                  />
-                  <View style={styles.sectionBody}>
-                    {toReview.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={t("dares.proofFrom", {
-                          name: personName(dare.assignee),
-                        })}
-                        person={dare.assignee}
-                        onPress={() => openDare(dare)}
-                        actions={
-                          <ActionButton
-                            label={t("dares.view")}
-                            onPress={() => openDare(dare)}
-                          />
-                        }
-                      />
-                    ))}
-                  </View>
-                </View>
+                <DareSection
+                  title={t("dares.toReviewDaresTitle")}
+                  count={toReview.length}
+                  attention
+                  expanded={expandedSection === "review"}
+                  onToggle={() => toggleSection("review")}
+                >
+                  {toReview.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={t("dares.proofFrom", {
+                        name: personName(dare.assignee),
+                      })}
+                      person={dare.assignee}
+                      onPress={() => openDare(dare)}
+                      actions={
+                        <ActionButton
+                          label={t("dares.view")}
+                          onPress={() => openDare(dare)}
+                        />
+                      }
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {pendingSent.length > 0 && (
-                <View style={styles.section}>
-                  <SectionTitle title={t("dares.pendingTitle")} />
-                  <View style={styles.sectionBody}>
-                    {pendingSent.map((dare) => (
-                      <DareCard
-                        key={dare.id}
-                        dare={dare}
-                        subtitle={t("common.to", {
-                          name: personName(dare.assignee),
-                        })}
-                        person={dare.assignee}
-                        highlight={dare.id === highlightId}
-                        onPress={() => openDare(dare)}
-                        actions={
-                          <ActionButton
-                            label={t("common.withdraw")}
-                            variant="danger"
-                            busy={isBusy(dare)}
-                            disabled={isLocked(dare)}
-                            onPress={() => withdraw(dare)}
-                          />
-                        }
-                      />
-                    ))}
-                  </View>
-                </View>
+                <DareSection
+                  title={t("dares.pendingTitle")}
+                  count={pendingSent.length}
+                  expanded={expandedSection === "sent"}
+                  onToggle={() => toggleSection("sent")}
+                >
+                  {pendingSent.map((dare) => (
+                    <DareCard
+                      key={dare.id}
+                      dare={dare}
+                      subtitle={t("common.to", {
+                        name: personName(dare.assignee),
+                      })}
+                      person={dare.assignee}
+                      highlight={dare.id === highlightId}
+                      onPress={() => openDare(dare)}
+                      actions={
+                        <ActionButton
+                          label={t("common.withdraw")}
+                          variant="danger"
+                          busy={isBusy(dare)}
+                          disabled={isLocked(dare)}
+                          onPress={() => withdraw(dare)}
+                        />
+                      }
+                    />
+                  ))}
+                </DareSection>
               )}
 
               {doneSection(doneTheirs)}
@@ -556,13 +642,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.three,
   },
-  section: { gap: Spacing.three },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.two,
   },
-  sectionTitle: { fontSize: 20, lineHeight: 24 },
+  sectionTitle: { fontSize: 17, lineHeight: 22, fontWeight: 600 },
   countBadge: {
     minWidth: 24,
     height: 24,
@@ -572,7 +657,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sectionBody: { gap: Spacing.three },
-  doneRow: {
+  sectionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

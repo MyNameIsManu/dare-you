@@ -139,7 +139,6 @@ export const en: Translations = {
     pendingTitle: "Waiting dares",
     submittedTitle: "Submitted",
     toReviewDaresTitle: "Dares to review",
-    doneToggle: "Done · {count}",
     loadFailed: "Could not load dares",
     invitationsTitle: "Dares for you",
     toReviewTitle: "To review",
