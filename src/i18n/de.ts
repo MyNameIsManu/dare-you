@@ -315,6 +315,7 @@ export const de = {
   profile: {
     loadFailed: "Profil konnte nicht geladen werden",
     notFound: "Nutzer nicht gefunden",
+    admin: "Admin",
     underConstruction: "Profil noch im Aufbau 🚧\nKomm doch später wieder.",
     openHint: "Öffnet dieses Profil",
     statusLoadFailed: "Status konnte nicht geladen werden",

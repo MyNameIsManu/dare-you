@@ -304,6 +304,7 @@ export const en: Translations = {
   profile: {
     loadFailed: "Could not load profile",
     notFound: "User not found",
+    admin: "Admin",
     underConstruction:
       "Profile still under construction 🚧\nWhy don't you come back later?",
     openHint: "Opens this profile",

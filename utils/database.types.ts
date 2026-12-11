@@ -336,6 +336,10 @@ export type Database = {
       }
       fail_overdue_dares: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      is_admin_account: {
+        Args: { target_profile_id: string }
+        Returns: boolean
+      }
       is_username_available: { Args: { name: string }; Returns: boolean }
       next_dare_allowed_at: { Args: never; Returns: string }
       respond_to_dare: {

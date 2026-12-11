@@ -89,6 +89,11 @@ const light = {
   logoInk: LOGO.ink,
   logoTick: LOGO.tick,
 
+  /** Admin accounts: ring around the avatar and the "Admin" label */
+  admin: "#E0A82E",
+  /** Text on the admin gold */
+  onAdmin: BASE.ink,
+
   // Feedback
   /** Fill (badges) */
   danger: BASE.danger,
@@ -140,6 +145,9 @@ const dark: Palette = {
 
   logoInk: LOGO.darkInk,
   logoTick: LOGO.darkTick,
+
+  admin: "#F2C14E",
+  onAdmin: "#1A1A1F",
 
   danger: BASE.danger,
   dangerText: "#FF8A8A",

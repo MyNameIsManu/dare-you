@@ -59,6 +59,17 @@ export async function getNewestUsers(limit = 5): Promise<PublicProfile[]> {
 }
 
 /** Load one public profile by id. Returns null if no such user exists. */
+/**
+ * Is this profile an admin? (golden ring + "Admin" label on the profile page)
+ * Not critical: any error counts as "no".
+ */
+export async function isAdminAccount(id: string) {
+  const { data, error } = await supabase.rpc("is_admin_account", {
+    target_profile_id: id,
+  });
+  return !error && data === true;
+}
+
 export async function getProfile(id: string): Promise<PublicProfile | null> {
   const { data, error } = await supabase
     .from("profiles")

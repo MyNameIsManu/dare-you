@@ -1,4 +1,8 @@
-import { getProfile, type PublicProfile } from "@/../utils/friends";
+import {
+  getProfile,
+  isAdminAccount,
+  type PublicProfile,
+} from "@/../utils/friends";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
@@ -17,9 +21,15 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Admins get a golden ring and an "Admin" label (only on this page)
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+
+    isAdminAccount(id).then((admin) => {
+      if (!cancelled) setIsAdmin(admin);
+    });
 
     getProfile(id)
       .then((found) => {
@@ -69,7 +79,13 @@ export default function ProfileScreen() {
         ) : (
           <View style={styles.header}>
             <View style={styles.avatar}>
-              <Avatar name={name} url={profile.avatar_url} size={96} />
+              <Avatar
+                name={name}
+                url={profile.avatar_url}
+                size={96}
+                admin={isAdmin}
+                label={t("profile.admin")}
+              />
             </View>
 
             <ThemedText type="subtitle" style={styles.center}>
@@ -118,7 +134,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   avatar: {
-    marginBottom: Spacing.two,
+    // Room for the "Admin" label hanging off the bottom of the avatar
+    marginBottom: Spacing.four,
   },
   center: {
     textAlign: "center",
