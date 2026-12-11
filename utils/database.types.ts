@@ -51,6 +51,58 @@ export type Database = {
         }
         Relationships: []
       }
+      dare_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          dare_id: number
+          deleted_at: string | null
+          id: number
+          parent_id: number | null
+        }
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          dare_id: number
+          deleted_at?: string | null
+          id?: never
+          parent_id?: number | null
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          dare_id?: number
+          deleted_at?: string | null
+          id?: never
+          parent_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dare_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dare_comments_dare_id_fkey"
+            columns: ["dare_id"]
+            isOneToOne: false
+            referencedRelation: "dares"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dare_comments_dare_id_parent_id_fkey"
+            columns: ["dare_id", "parent_id"]
+            isOneToOne: false
+            referencedRelation: "dare_comments"
+            referencedColumns: ["dare_id", "id"]
+          },
+        ]
+      }
       dare_updates: {
         Row: {
           author_id: string
@@ -225,6 +277,14 @@ export type Database = {
     }
     Functions: {
       are_friends: { Args: { a: string; b: string }; Returns: boolean }
+      can_comment_on_dare: {
+        Args: { target_dare_id: number }
+        Returns: boolean
+      }
+      delete_dare_comment: {
+        Args: { target_comment_id: number }
+        Returns: undefined
+      }
       fail_overdue_dares: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       is_username_available: { Args: { name: string }; Returns: boolean }

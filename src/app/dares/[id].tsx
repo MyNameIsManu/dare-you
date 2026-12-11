@@ -11,10 +11,12 @@ import { useDares } from "@/../utils/dares-context";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Link, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -32,6 +34,12 @@ import { glassSurface } from "@/components/glass-card";
 import { GlassScreen } from "@/components/glass-screen";
 import { DareStepper } from "@/components/dare-stepper";
 import { BigButton } from "@/components/big-button";
+import {
+  CommentComposer,
+  CommentSection,
+  useComposerRef,
+} from "@/components/dare-comments";
+import { useDareComments } from "@/hooks/use-dare-comments";
 
 type PickedPhoto = { uri: string; mimeType?: string | null };
 
@@ -56,6 +64,9 @@ export default function DareDetailScreen() {
   const [picked, setPicked] = useState<PickedPhoto | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const comments = useDareComments(dare, myId);
+  const composerRef = useComposerRef();
+  const headerHeight = useHeaderHeight();
 
   const load = useCallback(async () => {
     try {
@@ -168,162 +179,186 @@ export default function DareDetailScreen() {
     <GlassScreen>
       <Stack.Screen options={{ title: dare.title }} />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        contentInsetAdjustmentBehavior="automatic"
+      {/* Keeps the comment input above the keyboard */}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        keyboardVerticalOffset={headerHeight}
       >
-        {/* About the dare */}
-        <View style={styles.section}>
-          {!isOwnDare && (
-            <Link
-              href={{
-                pathname: "/profile/[id]",
-                params: { id: otherPersonId },
-              }}
-              asChild
-            >
-              <Pressable
-                accessibilityRole="link"
-                accessibilityHint={t("profile.openHint")}
-                style={styles.personLink}
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.content}
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
+          {/* About the dare */}
+          <View style={styles.section}>
+            {!isOwnDare && (
+              <Link
+                href={{
+                  pathname: "/profile/[id]",
+                  params: { id: otherPersonId },
+                }}
+                asChild
               >
-                <View style={styles.person}>
-                  <Avatar
-                    name={personName(otherPerson)}
-                    url={otherPerson?.avatar_url}
-                    size={32}
-                  />
-                  <ThemedText
-                    type="small"
-                    themeColor="textSecondary"
-                    numberOfLines={1}
-                    style={styles.personName}
-                  >
-                    {t(isCreator ? "common.to" : "common.from", {
-                      name: personName(otherPerson),
-                    })}
-                  </ThemedText>
-                </View>
-              </Pressable>
-            </Link>
-          )}
-          <ThemedText type="subtitle">{dare.title}</ThemedText>
-          {dare.description && <ThemedText>{dare.description}</ThemedText>}
-          <ThemedText
-            type="smallBold"
-            themeColor={
-              isOverdue && dare.status === "open"
-                ? "dangerText"
-                : "textSecondary"
-            }
-          >
-            {t("common.dueUntil", { date: formatDate(dare.deadline) })}
-          </ThemedText>
-        </View>
-
-        {/* sent → accepted → proof → review (only between two people) */}
-        {!isOwnDare && <DareStepper status={dare.status} />}
-
-        {/* Where the dare stands */}
-        <View style={[styles.statusBox, glassSurface(theme)]}>
-          <ThemedText type="smallBold">
-            {statusText(dare, { isAssignee, isCreator, isOverdue })}
-          </ThemedText>
-        </View>
-
-        {/* Submitted / accepted proof */}
-        {proofUrl && !picked && (
-          <Image
-            source={{ uri: proofUrl }}
-            style={styles.photo}
-            contentFit="cover"
-            accessibilityLabel={t("detail.proofPhoto")}
-          />
-        )}
-
-        {/* Assignee: pick a photo, check it, submit */}
-        {canSubmit && (
-          <View style={styles.section}>
-            {picked ? (
-              <>
-                <Image
-                  source={{ uri: picked.uri }}
-                  style={styles.photo}
-                  contentFit="cover"
-                  accessibilityLabel={t("detail.selectedPhoto")}
-                />
-                <View style={styles.buttons}>
-                  <ActionButton
-                    label={t("detail.otherPhoto")}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => setPicked(null)}
-                  />
-                  <ActionButton
-                    label={
-                      isOwnDare ? t("detail.markDone") : t("detail.submitProof")
-                    }
-                    busy={busy}
-                    onPress={() => run(() => submitDareProof(dareId, picked))}
-                  />
-                </View>
-              </>
-            ) : (
-              <>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {isOwnDare
-                    ? t("detail.uploadOwn")
-                    : t("detail.uploadFriend", {
-                        name: personName(dare.creator),
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityHint={t("profile.openHint")}
+                  style={styles.personLink}
+                >
+                  <View style={styles.person}>
+                    <Avatar
+                      name={personName(otherPerson)}
+                      url={otherPerson?.avatar_url}
+                      size={32}
+                    />
+                    <ThemedText
+                      type="small"
+                      themeColor="textSecondary"
+                      numberOfLines={1}
+                      style={styles.personName}
+                    >
+                      {t(isCreator ? "common.to" : "common.from", {
+                        name: personName(otherPerson),
                       })}
-                </ThemedText>
-                <View style={styles.buttons}>
-                  <ActionButton
-                    label={t("detail.takePhoto")}
-                    onPress={takePhoto}
-                  />
-                  <ActionButton
-                    label={t("detail.choosePhoto")}
-                    variant="secondary"
-                    onPress={choosePhoto}
-                  />
-                </View>
-              </>
+                    </ThemedText>
+                  </View>
+                </Pressable>
+              </Link>
             )}
-          </View>
-        )}
-
-        {/* Creator: decide on the proof */}
-        {canReview && (
-          <View style={styles.section}>
-            <ThemedText type="subtitle">
-              {t("detail.reviewQuestion")}
+            <ThemedText type="subtitle">{dare.title}</ThemedText>
+            <ThemedText
+              type="smallBold"
+              themeColor={
+                isOverdue && dare.status === "open"
+                  ? "dangerText"
+                  : "textSecondary"
+              }
+            >
+              {t("common.dueUntil", { date: formatDate(dare.deadline) })}
             </ThemedText>
-            <View style={styles.bigButtons}>
-              <BigButton
-                label={t("detail.notQuite")}
-                variant="secondary"
-                disabled={busy}
-                onPress={reject}
-              />
-              <BigButton
-                label={t("detail.counts")}
-                busy={busy}
-                onPress={() => run(() => reviewDareProof(dareId, true))}
-              />
+          </View>
+
+          {/* sent → accepted → proof → review (only between two people) */}
+          {!isOwnDare && <DareStepper status={dare.status} />}
+
+          {/* Where the dare stands */}
+          <View style={[styles.statusBox, glassSurface(theme)]}>
+            <ThemedText type="smallBold">
+              {statusText(dare, { isAssignee, isCreator, isOverdue })}
+            </ThemedText>
+          </View>
+
+          {/* Submitted / accepted proof */}
+          {proofUrl && !picked && (
+            <Image
+              source={{ uri: proofUrl }}
+              style={styles.photo}
+              contentFit="cover"
+              accessibilityLabel={t("detail.proofPhoto")}
+            />
+          )}
+
+          {/* Assignee: pick a photo, check it, submit */}
+          {canSubmit && (
+            <View style={styles.section}>
+              {picked ? (
+                <>
+                  <Image
+                    source={{ uri: picked.uri }}
+                    style={styles.photo}
+                    contentFit="cover"
+                    accessibilityLabel={t("detail.selectedPhoto")}
+                  />
+                  <View style={styles.buttons}>
+                    <ActionButton
+                      label={t("detail.otherPhoto")}
+                      variant="secondary"
+                      disabled={busy}
+                      onPress={() => setPicked(null)}
+                    />
+                    <ActionButton
+                      label={
+                        isOwnDare
+                          ? t("detail.markDone")
+                          : t("detail.submitProof")
+                      }
+                      busy={busy}
+                      onPress={() => run(() => submitDareProof(dareId, picked))}
+                    />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {isOwnDare
+                      ? t("detail.uploadOwn")
+                      : t("detail.uploadFriend", {
+                          name: personName(dare.creator),
+                        })}
+                  </ThemedText>
+                  <View style={styles.buttons}>
+                    <ActionButton
+                      label={t("detail.takePhoto")}
+                      onPress={takePhoto}
+                    />
+                    <ActionButton
+                      label={t("detail.choosePhoto")}
+                      variant="secondary"
+                      onPress={choosePhoto}
+                    />
+                  </View>
+                </>
+              )}
             </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              {isOverdue ? t("detail.rejectFails") : t("detail.rejectReopens")}
-            </ThemedText>
-          </View>
-        )}
+          )}
 
-        {error && (
-          <ThemedText themeColor="dangerText" style={styles.error}>
-            {error}
-          </ThemedText>
+          {/* Creator: decide on the proof */}
+          {canReview && (
+            <View style={styles.section}>
+              <ThemedText type="subtitle">
+                {t("detail.reviewQuestion")}
+              </ThemedText>
+              <View style={styles.bigButtons}>
+                <BigButton
+                  label={t("detail.notQuite")}
+                  variant="secondary"
+                  disabled={busy}
+                  onPress={reject}
+                />
+                <BigButton
+                  label={t("detail.counts")}
+                  busy={busy}
+                  onPress={() => run(() => reviewDareProof(dareId, true))}
+                />
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                {isOverdue
+                  ? t("detail.rejectFails")
+                  : t("detail.rejectReopens")}
+              </ThemedText>
+            </View>
+          )}
+
+          {error && (
+            <ThemedText themeColor="dangerText" style={styles.error}>
+              {error}
+            </ThemedText>
+          )}
+
+          {/* Description (pinned) and comments */}
+          <CommentSection
+            dare={dare}
+            state={comments}
+            onReply={() => composerRef.current?.focus()}
+          />
+        </ScrollView>
+
+        {comments.canWrite && (
+          <CommentComposer state={comments} inputRef={composerRef} />
         )}
-      </ScrollView>
+      </KeyboardAvoidingView>
     </GlassScreen>
   );
 }
@@ -370,6 +405,7 @@ function statusText(
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: {
     padding: Spacing.four,
     gap: Spacing.four,
