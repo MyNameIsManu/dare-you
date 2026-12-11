@@ -3,7 +3,13 @@ import {
   dareProgress,
   progressLabel,
 } from "@/../utils/dare-progress";
-import { personName, type Dare, type DarePerson } from "@/../utils/dares";
+import {
+  commentCount,
+  personName,
+  type Dare,
+  type DarePerson,
+} from "@/../utils/dares";
+import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -54,6 +60,7 @@ export function DareCard({
   const theme = useTheme();
   const { t } = useI18n(); // re-renders on language change; use this t (the compiler caches the global one)
   const now = useNow();
+  const comments = commentCount(dare);
   const glow = useSharedValue(0);
 
   useEffect(() => {
@@ -114,7 +121,32 @@ export function DareCard({
             </ThemedText>
           </View>
         )}
-        <ThemedText style={styles.title}>{dare.title}</ThemedText>
+        <View style={styles.titleRow}>
+          <ThemedText style={[styles.title, styles.titleText]}>
+            {dare.title}
+          </ThemedText>
+          {/* Comments (incl. replies) at a glance */}
+          {comments > 0 && (
+            <View
+              style={styles.comments}
+              accessible
+              accessibilityLabel={t("dares.commentCount", { count: comments })}
+            >
+              <SymbolView
+                name={{
+                  ios: "bubble.left",
+                  android: "chat_bubble_outline",
+                  web: "chat_bubble_outline",
+                }}
+                size={16}
+                tintColor={theme.textSecondary}
+              />
+              <ThemedText type="smallBold" themeColor="textSecondary">
+                {comments}
+              </ThemedText>
+            </View>
+          )}
+        </View>
         {dare.description && (
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
             {dare.description}
@@ -188,6 +220,19 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.half,
   },
   subtitleText: { flexShrink: 1 },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: Spacing.two,
+  },
+  titleText: { flex: 1 },
+  comments: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.one,
+    // Centred on the title's first line (line height 24)
+    height: 24,
+  },
   title: {
     fontSize: 17,
     lineHeight: 24,

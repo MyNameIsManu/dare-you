@@ -133,6 +133,7 @@ export const en: Translations = {
     dayOf: "Day {passed} / {total}",
   },
   dares: {
+    commentCount: "Comments: {count}",
     tabMine: "For me",
     tabTheirs: "From me",
     pendingTitle: "Waiting dares",

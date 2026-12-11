@@ -33,7 +33,14 @@ export type Dare = {
   assignee_id: string;
   creator: DarePerson | null;
   assignee: DarePerson | null;
+  /** Number of comments incl. replies, without deleted ones: [{ count }] */
+  dare_comments: { count: number }[];
 };
+
+/** How many comments (incl. replies) a dare has; the description doesn't count. */
+export function commentCount(dare: Dare) {
+  return dare.dare_comments?.[0]?.count ?? 0;
+}
 
 export type DarePerson = {
   username: string | null;
@@ -52,7 +59,8 @@ export function personName(p: DarePerson | null) {
 const DARE_FIELDS = `id, title, description, deadline, status, created_at,
   accepted_at, completed_at, proof_path, proof_submitted_at, creator_id, assignee_id,
   creator:profiles!dares_creator_id_fkey(username, display_name, avatar_url),
-  assignee:profiles!dares_assignee_id_fkey(username, display_name, avatar_url)`;
+  assignee:profiles!dares_assignee_id_fkey(username, display_name, avatar_url),
+  dare_comments(count)`;
 
 export type MyDares = {
   invitations: Dare[]; // pending, sent to me: I have to accept or decline
@@ -70,6 +78,8 @@ export async function getMyDares(): Promise<MyDares> {
     .from("dares")
     .select(DARE_FIELDS)
     .or(`assignee_id.eq.${myId},creator_id.eq.${myId}`)
+    // Count only comments that weren't deleted
+    .is("dare_comments.deleted_at", null)
     .order("deadline", { ascending: true });
 
   if (error) throw toError(error);
@@ -203,6 +213,7 @@ export async function getDare(id: number): Promise<Dare | null> {
     .from("dares")
     .select(DARE_FIELDS)
     .eq("id", id)
+    .is("dare_comments.deleted_at", null)
     .maybeSingle();
 
   if (error) throw toError(error);

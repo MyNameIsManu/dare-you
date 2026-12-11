@@ -138,6 +138,7 @@ export const de = {
     dayOf: "Tag {passed} / {total}",
   },
   dares: {
+    commentCount: "Kommentare: {count}",
     tabMine: "Für mich",
     tabTheirs: "Von mir",
     pendingTitle: "Wartende Dares",
