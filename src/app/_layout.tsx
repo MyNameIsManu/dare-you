@@ -69,6 +69,7 @@ function RootNavigator() {
         {/* Only reachable when logged out */}
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+          <Stack.Screen name="verify-email" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />

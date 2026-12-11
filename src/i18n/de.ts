@@ -63,8 +63,19 @@ export const de = {
     missingDisplayName: "Bitte gib einen Anzeigenamen ein.",
     invalidUsername: "Nutzername: 3–30 Zeichen, nur a–z, 0–9 und _.",
     usernameTaken: "Dieser Nutzername ist schon vergeben.",
-    confirmEmail:
-      "Bestätige deine E-Mail über den Link in deinem Postfach und melde dich dann an.",
+    codeTitle: "Schau in deine E-Mails",
+    codeSentTo:
+      "Wir haben dir einen {count}-stelligen Code an {email} geschickt.",
+    codeLabel: "Code aus der E-Mail",
+    codeConfirm: "Bestätigen",
+    codeResend: "Neuen Code senden",
+    codeResendIn: "Neuen Code senden in {seconds} s",
+    codeResent: "Neuer Code ist unterwegs.",
+    codeInvalid: "Dieser Code ist falsch oder abgelaufen.",
+    codeRateLimit:
+      "Zu viele E-Mails. Bitte warte kurz und versuch es dann noch einmal.",
+    codeNoMail:
+      "Keine E-Mail? Schau im Spam-Ordner nach. Wenn du mit dieser Adresse schon ein Konto hast, melde dich einfach an.",
     signedInAs: "Angemeldet als {email}",
     signOut: "Abmelden",
     signOutConfirm: "Abmelden?",

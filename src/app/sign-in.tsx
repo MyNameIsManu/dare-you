@@ -1,4 +1,5 @@
 import { supabase } from "@/../utils/supabase";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -32,13 +33,17 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   const isSignUp = mode === "signUp";
 
+  /** Open the "enter code" screen. Afterwards this screen shows sign-in. */
+  function goToCode(address: string) {
+    setMode("signIn");
+    router.push({ pathname: "/verify-email", params: { email: address } });
+  }
+
   async function handleSubmit() {
     setError(null);
-    setInfo(null);
 
     if (!email.trim() || !password) {
       setError(t("auth.missingCredentials"));
@@ -85,13 +90,21 @@ export default function SignInScreen() {
         },
       });
       if (error) setError(error.message);
-      else if (!data.session) setInfo(t("auth.confirmEmail"));
+      // No session = the email must be confirmed with the code first
+      else if (!data.session) goToCode(email.trim());
     } else {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
-      if (error) setError(error.message);
+      if (error?.code === "email_not_confirmed") {
+        // Signed up but never entered the code: send a fresh one.
+        // A refused resend (too soon) is fine; the code screen can retry.
+        await supabase.auth.resend({ type: "signup", email: email.trim() });
+        goToCode(email.trim());
+      } else if (error) {
+        setError(error.message);
+      }
     }
 
     // On success there is now a session, and the root layout switches to the app automatically
@@ -101,7 +114,6 @@ export default function SignInScreen() {
   function switchMode() {
     setMode(isSignUp ? "signIn" : "signUp");
     setError(null);
-    setInfo(null);
   }
 
   return (
@@ -176,7 +188,6 @@ export default function SignInScreen() {
           />
 
           {error && <Text style={styles.error}>{error}</Text>}
-          {info && <Text style={styles.info}>{info}</Text>}
 
           <Pressable
             style={({ pressed }) => [
@@ -239,7 +250,6 @@ const createStyles = (theme: Palette) =>
       color: theme.text,
     },
     error: { color: theme.danger },
-    info: { color: theme.success },
     button: {
       backgroundColor: theme.accent,
       borderRadius: 10,
