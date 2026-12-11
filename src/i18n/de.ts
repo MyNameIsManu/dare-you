@@ -46,6 +46,11 @@ export const de = {
     changePhoto: "Foto ändern",
     removePhoto: "Entfernen",
     photoFailed: "Foto konnte nicht gespeichert werden",
+    cropTitle: "Foto ausrichten",
+    cropHint: "Ziehen zum Verschieben, mit zwei Fingern oder − / + zoomen",
+    cropConfirm: "Foto verwenden",
+    zoomIn: "Vergrößern",
+    zoomOut: "Verkleinern",
   },
   auth: {
     // Der Wortwitz bleibt englisch: "Hello" + DARE-Logo = "Hello there"

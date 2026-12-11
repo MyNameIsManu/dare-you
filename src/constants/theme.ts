@@ -84,6 +84,8 @@ const light = {
 
   /** Raised surface, e.g. the selected segment of a switch */
   raised: "#FFFFFF",
+  /** Dims what's outside a focus area, e.g. around the avatar crop circle */
+  scrim: "rgba(0,0,0,0.55)",
 
   // Logo
   logoInk: LOGO.ink,
@@ -142,6 +144,7 @@ const dark: Palette = {
   orbFade: withAlpha("#4A74AA", 0),
 
   raised: "#2B3446",
+  scrim: "rgba(0,0,0,0.6)",
 
   logoInk: LOGO.darkInk,
   logoTick: LOGO.darkTick,

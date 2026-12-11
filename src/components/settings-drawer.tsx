@@ -25,9 +25,16 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "@/../utils/auth-context";
-import { pickAvatarPhoto, removeAvatar, uploadAvatar } from "@/../utils/avatar";
+import {
+  pickAvatarPhoto,
+  removeAvatar,
+  uploadAvatar,
+  type AvatarPhoto,
+  type CropRect,
+} from "@/../utils/avatar";
 import { getProfile, type PublicProfile } from "@/../utils/friends";
 import { Avatar } from "@/components/avatar";
+import { AvatarCropper } from "@/components/avatar-cropper";
 import { glassSurface } from "@/components/glass-card";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -197,14 +204,28 @@ function SettingsDrawer({
   const { myProfile: profile, setMyProfile } = useSettings();
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  // Picked photo waiting in the round crop screen
+  const [cropping, setCropping] = useState<AvatarPhoto | null>(null);
 
+  /** Step 1: pick a photo, then show the crop screen. */
   async function changePhoto() {
     setPhotoError(null);
     try {
       const photo = await pickAvatarPhoto();
-      if (!photo) return;
-      setPhotoBusy(true);
-      const url = await uploadAvatar(photo);
+      if (photo) setCropping(photo);
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : t("settings.photoFailed"));
+    }
+  }
+
+  /** Step 2: the circle was placed; cut out, upload, show. */
+  async function savePhoto(crop: CropRect) {
+    const photo = cropping;
+    setCropping(null);
+    if (!photo) return;
+    setPhotoBusy(true);
+    try {
+      const url = await uploadAvatar(photo, crop);
       if (profile) setMyProfile({ ...profile, avatar_url: url });
     } catch (e) {
       setPhotoError(e instanceof Error ? e.message : t("settings.photoFailed"));
@@ -443,6 +464,13 @@ function SettingsDrawer({
           <SignOutButton />
         </View>
       </Animated.View>
+      {cropping && (
+        <AvatarCropper
+          source={cropping}
+          onCancel={() => setCropping(null)}
+          onConfirm={savePhoto}
+        />
+      )}
     </Modal>
   );
 }

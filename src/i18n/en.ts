@@ -44,6 +44,11 @@ export const en: Translations = {
     changePhoto: "Change photo",
     removePhoto: "Remove",
     photoFailed: "Couldn't save the photo",
+    cropTitle: "Position your photo",
+    cropHint: "Drag to move, pinch or use − / + to zoom",
+    cropConfirm: "Use photo",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
   },
   auth: {
     // The pun: "Hello" + the DARE logo reads "Hello there"
