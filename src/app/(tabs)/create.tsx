@@ -51,16 +51,6 @@ const IDEAS = [
   "create.ideas.idea2",
   "create.ideas.idea3",
 ] as const;
-const MIN_DESCRIPTION_LETTERS = 5;
-
-/** Counts letters only (incl. umlauts) — spaces, digits and punctuation don't count. */
-function countLetters(text: string) {
-  let count = 0;
-  for (const char of text) {
-    if (char.toLowerCase() !== char.toUpperCase()) count++;
-  }
-  return count;
-}
 
 function startOfToday() {
   const d = new Date();
@@ -147,16 +137,14 @@ export default function CreateScreen() {
   const isValid =
     !isLimited &&
     hasAssignee &&
-    title.trim().length > 0 &&
-    countLetters(description) >= MIN_DESCRIPTION_LETTERS;
+    // The description is optional
+    title.trim().length > 0;
   const canSubmit = isValid && !saving;
   const submitHint = isLimited
     ? t("create.dailyLimit", { time: formatNextDareTime(nextAllowedAt) })
     : !hasAssignee
       ? t("create.pickFriend")
-      : !title.trim()
-        ? t("create.needTitle")
-        : t("create.needDescription", { count: MIN_DESCRIPTION_LETTERS });
+      : t("create.needTitle");
 
   const submitLabel = saving
     ? t("create.saving")
