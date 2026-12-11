@@ -40,6 +40,7 @@ export const de = {
     title: "Einstellungen",
     close: "Schließen",
     language: "Sprache",
+    switchTo: "Wechselt zu {name}",
     addPhoto: "Foto hinzufügen",
     changePhoto: "Foto ändern",
     removePhoto: "Entfernen",

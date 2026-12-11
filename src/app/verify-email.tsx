@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { QuickSettings } from "@/components/quick-settings";
+
 import type { Palette } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
@@ -108,6 +110,8 @@ export default function VerifyEmailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* No settings sidebar while logged out: language + theme live here */}
+      <QuickSettings />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}

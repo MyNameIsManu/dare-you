@@ -38,6 +38,7 @@ export const en: Translations = {
     title: "Settings",
     close: "Close",
     language: "Language",
+    switchTo: "Switches to {name}",
     addPhoto: "Add photo",
     changePhoto: "Change photo",
     removePhoto: "Remove",

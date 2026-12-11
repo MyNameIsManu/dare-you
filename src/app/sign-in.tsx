@@ -13,6 +13,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { QuickSettings } from "@/components/quick-settings";
+
 import { useI18n } from "@/i18n";
 import { useTheme } from "@/hooks/use-theme";
 import { DareLogo } from "@/components/dare-logo";
@@ -118,6 +120,8 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* No settings sidebar while logged out: language + theme live here */}
+      <QuickSettings />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
