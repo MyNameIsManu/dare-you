@@ -67,6 +67,7 @@ export const en: Translations = {
     missingCredentials: "Please enter your email and password.",
     missingDisplayName: "Please enter a display name.",
     invalidUsername: "Username: 3–30 characters, only a–z, 0–9 and _.",
+    usernameHint: "3–30 characters: a–z, 0–9 and _. Spaces become _.",
     usernameTaken: "This username is already taken.",
     codeTitle: "Check your email",
     codeSentTo: "We sent a {count}-digit code to {email}.",

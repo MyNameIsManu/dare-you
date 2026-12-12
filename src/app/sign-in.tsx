@@ -23,6 +23,24 @@ import type { Palette } from "@/constants/theme";
 type Mode = "signIn" | "signUp";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
+const USERNAME_MAX = 30;
+
+/**
+ * Turn whatever is typed into a valid username while typing, instead of
+ * rejecting it later: lower case, umlauts spelled out, spaces/hyphens/dots
+ * become "_", anything else is dropped. "Jürgen Müller" → "juergen_mueller".
+ */
+function toUsername(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .replace(/[\s.-]/g, "_")
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, USERNAME_MAX);
+}
 
 export default function SignInScreen() {
   const { t } = useI18n();
@@ -30,7 +48,10 @@ export default function SignInScreen() {
   const styles = createStyles(theme);
   const [mode, setMode] = useState<Mode>("signIn");
   const [displayName, setDisplayName] = useState("");
-  const [username, setUsername] = useState("");
+  // null = not edited yet: suggest one from the display name
+  // ("Anna Schmidt" → "anna_schmidt"). Once typed in, the user's choice stays.
+  const [ownUsername, setOwnUsername] = useState<string | null>(null);
+  const username = ownUsername ?? toUsername(displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -146,23 +167,25 @@ export default function SignInScreen() {
             <>
               <TextInput
                 style={styles.input}
+                placeholder={t("auth.username")}
+                placeholderTextColor={theme.textSecondary}
+                value={username}
+                onChangeText={(text) => setOwnUsername(toUsername(text))}
+                maxLength={USERNAME_MAX}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="username-new"
+                textContentType="username"
+                accessibilityHint={t("auth.usernameHint")}
+              />
+              <TextInput
+                style={styles.input}
                 placeholder={t("auth.displayName")}
                 placeholderTextColor={theme.textSecondary}
                 value={displayName}
                 onChangeText={setDisplayName}
                 autoComplete="name"
                 textContentType="name"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={t("auth.username")}
-                placeholderTextColor={theme.textSecondary}
-                value={username}
-                onChangeText={(text) => setUsername(text.toLowerCase())}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username-new"
-                textContentType="username"
               />
             </>
           )}

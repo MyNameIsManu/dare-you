@@ -69,6 +69,7 @@ export const de = {
     missingCredentials: "Bitte gib deine E-Mail und dein Passwort ein.",
     missingDisplayName: "Bitte gib einen Anzeigenamen ein.",
     invalidUsername: "Nutzername: 3–30 Zeichen, nur a–z, 0–9 und _.",
+    usernameHint: "3–30 Zeichen: a–z, 0–9 und _. Leerzeichen werden zu _.",
     usernameTaken: "Dieser Nutzername ist schon vergeben.",
     codeTitle: "Schau in deine E-Mails",
     codeSentTo:
