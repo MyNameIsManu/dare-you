@@ -27,6 +27,12 @@ type Mode = "signIn" | "signUp";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 const USERNAME_MAX = 30;
+
+type Field = "username" | "displayName" | "email" | "password";
+/** Typing this many characters turns the bear's head from left to right */
+const READ_ALONG_CHARS = 28;
+/** How far the bear looks down at the form while reading along (0…1) */
+const READ_ALONG_DOWN = 0.5;
 /** Desktop web: the form never gets narrower than this */
 const FORM_MIN_WIDTH = 320;
 
@@ -58,6 +64,7 @@ export default function SignInScreen() {
   const formWidth = isDesktopWeb
     ? { width: Math.max(FORM_MIN_WIDTH, Math.round(window.width * 0.33)) }
     : null;
+
   const [mode, setMode] = useState<Mode>("signIn");
   const [displayName, setDisplayName] = useState("");
   // null = not edited yet: suggest one from the display name
@@ -66,6 +73,13 @@ export default function SignInScreen() {
   const username = ownUsername ?? toUsername(displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Which field is active: the bear reads along (mobile) or closes its eyes
+  // (password)
+  const [focused, setFocused] = useState<Field | null>(null);
+  const focus = (field: Field) => ({
+    onFocus: () => setFocused(field),
+    onBlur: () => setFocused((current) => (current === field ? null : current)),
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -151,6 +165,26 @@ export default function SignInScreen() {
     setError(null);
   }
 
+  // Mobile: while typing, the head follows the text from left to right and
+  // looks down at the form. Password or no field: straight ahead.
+  const typed =
+    focused === "username"
+      ? username
+      : focused === "displayName"
+        ? displayName
+        : focused === "email"
+          ? email
+          : null;
+  const readAlong =
+    typed === null
+      ? { x: 0, y: 0 }
+      : {
+          x:
+            (Math.min(typed.length, READ_ALONG_CHARS) / READ_ALONG_CHARS) * 2 -
+            1,
+          y: READ_ALONG_DOWN,
+        };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       {/* No settings sidebar while logged out: language + theme live here */}
@@ -165,7 +199,16 @@ export default function SignInScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.hero} accessible accessibilityRole="header">
-            <DareLogo width={170} />
+            {/* Desktop web: the bear looks at the mouse. Everywhere: it
+                closes its eyes while the password is typed */}
+            <DareLogo
+              width={170}
+              followPointer={isDesktopWeb && focused !== "password"}
+              eyesClosed={focused === "password"}
+              look={
+                isDesktopWeb && focused !== "password" ? undefined : readAlong
+              }
+            />
           </View>
 
           <View style={[styles.form, formWidth]}>
@@ -177,6 +220,7 @@ export default function SignInScreen() {
                   placeholderTextColor={theme.textSecondary}
                   value={username}
                   onChangeText={(text) => setOwnUsername(toUsername(text))}
+                  {...focus("username")}
                   maxLength={USERNAME_MAX}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -190,6 +234,7 @@ export default function SignInScreen() {
                   placeholderTextColor={theme.textSecondary}
                   value={displayName}
                   onChangeText={setDisplayName}
+                  {...focus("displayName")}
                   autoComplete="name"
                   textContentType="name"
                 />
@@ -202,6 +247,7 @@ export default function SignInScreen() {
               placeholderTextColor={theme.textSecondary}
               value={email}
               onChangeText={setEmail}
+              {...focus("email")}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -215,6 +261,7 @@ export default function SignInScreen() {
               placeholderTextColor={theme.textSecondary}
               value={password}
               onChangeText={setPassword}
+              {...focus("password")}
               secureTextEntry
               autoComplete={isSignUp ? "new-password" : "current-password"}
               textContentType={isSignUp ? "newPassword" : "password"}
