@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { QuickSettings } from "@/components/quick-settings";
 
 import { useI18n } from "@/i18n";
+import { useIsPhoneWeb } from "@/hooks/use-phone-web";
 import { useTheme } from "@/hooks/use-theme";
 import { DareLogo } from "@/components/dare-logo";
 import type { Palette } from "@/constants/theme";
@@ -25,6 +27,8 @@ type Mode = "signIn" | "signUp";
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 const USERNAME_MAX = 30;
+/** Desktop web: the form never gets narrower than this */
+const FORM_MIN_WIDTH = 320;
 
 /**
  * Turn whatever is typed into a valid username while typing, instead of
@@ -47,6 +51,13 @@ export default function SignInScreen() {
   const { t } = useI18n();
   const theme = useTheme();
   const styles = createStyles(theme);
+  // Desktop web: a third of the window, centred (full width on phones)
+  const window = useWindowDimensions();
+  const isPhoneWeb = useIsPhoneWeb();
+  const isDesktopWeb = Platform.OS === "web" && !isPhoneWeb;
+  const formWidth = isDesktopWeb
+    ? { width: Math.max(FORM_MIN_WIDTH, Math.round(window.width * 0.33)) }
+    : null;
   const [mode, setMode] = useState<Mode>("signIn");
   const [displayName, setDisplayName] = useState("");
   // null = not edited yet: suggest one from the display name
@@ -157,7 +168,7 @@ export default function SignInScreen() {
             <DareLogo width={170} />
           </View>
 
-          <View style={styles.form}>
+          <View style={[styles.form, formWidth]}>
             {isSignUp && (
               <>
                 <TextInput
@@ -246,7 +257,7 @@ const createStyles = (theme: Palette) =>
     container: { flex: 1 },
     scroll: { flexGrow: 1, justifyContent: "center", padding: 24 },
     hero: { alignItems: "center", justifyContent: "center", marginBottom: 28 },
-    form: { gap: 12 },
+    form: { gap: 12, alignSelf: "center", width: "100%" },
     input: {
       borderWidth: 1,
       borderColor: theme.backgroundSelected,
