@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -147,98 +148,93 @@ export default function SignInScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View
-          style={styles.hero}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={t("auth.helloThere")}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.hello} importantForAccessibility="no">
-            {t("auth.hello")}
-          </Text>
-          <DareLogo width={170} accessibilityLabel="" />
-        </View>
-        <Text style={styles.subtitle}>
-          {isSignUp ? t("auth.createAccount") : t("auth.welcomeBack")}
-        </Text>
+          <View style={styles.hero} accessible accessibilityRole="header">
+            <DareLogo width={170} />
+          </View>
 
-        <View style={styles.form}>
-          {isSignUp && (
-            <>
-              <TextInput
-                style={styles.input}
-                placeholder={t("auth.username")}
-                placeholderTextColor={theme.textSecondary}
-                value={username}
-                onChangeText={(text) => setOwnUsername(toUsername(text))}
-                maxLength={USERNAME_MAX}
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username-new"
-                textContentType="username"
-                accessibilityHint={t("auth.usernameHint")}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={t("auth.displayName")}
-                placeholderTextColor={theme.textSecondary}
-                value={displayName}
-                onChangeText={setDisplayName}
-                autoComplete="name"
-                textContentType="name"
-              />
-            </>
-          )}
-
-          <TextInput
-            style={styles.input}
-            placeholder={t("auth.email")}
-            placeholderTextColor={theme.textSecondary}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            autoComplete="email"
-            textContentType="emailAddress"
-          />
-
-          <TextInput
-            style={styles.input}
-            placeholder={t("auth.password")}
-            placeholderTextColor={theme.textSecondary}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete={isSignUp ? "new-password" : "current-password"}
-            textContentType={isSignUp ? "newPassword" : "password"}
-          />
-
-          {error && <Text style={styles.error}>{error}</Text>}
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.button,
-              (pressed || loading) && styles.buttonPressed,
-            ]}
-            onPress={handleSubmit}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color={theme.onAccent} />
-            ) : (
-              <Text style={styles.buttonText}>
-                {isSignUp ? t("auth.signUp") : t("auth.signIn")}
-              </Text>
+          <View style={styles.form}>
+            {isSignUp && (
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t("auth.username")}
+                  placeholderTextColor={theme.textSecondary}
+                  value={username}
+                  onChangeText={(text) => setOwnUsername(toUsername(text))}
+                  maxLength={USERNAME_MAX}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username-new"
+                  textContentType="username"
+                  accessibilityHint={t("auth.usernameHint")}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder={t("auth.displayName")}
+                  placeholderTextColor={theme.textSecondary}
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                  autoComplete="name"
+                  textContentType="name"
+                />
+              </>
             )}
-          </Pressable>
 
-          <Pressable onPress={switchMode} disabled={loading}>
-            <Text style={styles.switchText}>
-              {isSignUp ? t("auth.switchToSignIn") : t("auth.switchToSignUp")}
-            </Text>
-          </Pressable>
-        </View>
+            <TextInput
+              style={styles.input}
+              placeholder={t("auth.email")}
+              placeholderTextColor={theme.textSecondary}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+            />
+
+            <TextInput
+              style={styles.input}
+              placeholder={t("auth.password")}
+              placeholderTextColor={theme.textSecondary}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete={isSignUp ? "new-password" : "current-password"}
+              textContentType={isSignUp ? "newPassword" : "password"}
+            />
+
+            {error && <Text style={styles.error}>{error}</Text>}
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.button,
+                (pressed || loading) && styles.buttonPressed,
+              ]}
+              onPress={handleSubmit}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color={theme.onAccent} />
+              ) : (
+                <Text style={styles.buttonText}>
+                  {isSignUp ? t("auth.signUp") : t("auth.signIn")}
+                </Text>
+              )}
+            </Pressable>
+
+            <Pressable onPress={switchMode} disabled={loading}>
+              <Text style={styles.switchText}>
+                {isSignUp ? t("auth.switchToSignIn") : t("auth.switchToSignUp")}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -247,25 +243,9 @@ export default function SignInScreen() {
 const createStyles = (theme: Palette) =>
   StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: theme.background },
-    container: { flex: 1, justifyContent: "center", padding: 24 },
-    hero: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 12,
-    },
-    hello: {
-      fontSize: 34,
-      fontWeight: "800",
-      color: theme.text,
-    },
-    subtitle: {
-      fontSize: 16,
-      color: theme.textSecondary,
-      textAlign: "center",
-      marginTop: 8,
-      marginBottom: 32,
-    },
+    container: { flex: 1 },
+    scroll: { flexGrow: 1, justifyContent: "center", padding: 24 },
+    hero: { alignItems: "center", justifyContent: "center", marginBottom: 28 },
     form: { gap: 12 },
     input: {
       borderWidth: 1,

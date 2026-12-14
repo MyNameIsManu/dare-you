@@ -1,10 +1,10 @@
-# DareYou
+# Dare Bear
 
 I dare you! You dare? Web and mobile app for challenging your friends and proving you did it.
 
 ## The idea
 
-Most challenges die quietly: someone says "I really have to do …", everybody nods, nobody follows up. DareYou makes a dare something you can't just forget:
+Most challenges die quietly: someone says "I really have to do …", everybody nods, nobody follows up. Dare Bear makes a dare something you can't just forget:
 
 - **A dare is a promise.** And a promise is a promise. Duh!
 - **Proof, not talk.** (At the moment) You finish a dare by uploading a photo. If a friend dared you, they decide whether it counts.

@@ -53,11 +53,6 @@ export const de = {
     zoomOut: "Verkleinern",
   },
   auth: {
-    // Der Wortwitz bleibt englisch: "Hello" + DARE-Logo = "Hello there"
-    hello: "Hello",
-    helloThere: "Hello there",
-    welcomeBack: "Willkommen zurück",
-    createAccount: "Konto erstellen",
     displayName: "Anzeigename",
     username: "Nutzername (so finden dich Freunde)",
     email: "E-Mail",

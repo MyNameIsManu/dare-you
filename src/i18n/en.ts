@@ -51,11 +51,6 @@ export const en: Translations = {
     zoomOut: "Zoom out",
   },
   auth: {
-    // The pun: "Hello" + the DARE logo reads "Hello there"
-    hello: "Hello",
-    helloThere: "Hello there",
-    welcomeBack: "Welcome back",
-    createAccount: "Create your account",
     displayName: "Display name",
     username: "Username (how friends find you)",
     email: "Email",
